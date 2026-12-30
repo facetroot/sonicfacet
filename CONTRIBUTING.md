@@ -19,6 +19,16 @@ uv run mypy
 uv run pytest
 ```
 
+The local API dependencies are an optional extra (`uv sync --frozen --extra api`); development installs include them by default. The TypeScript SDK checks are run from `packages/sdk` with npm:
+
+```sh
+cd packages/sdk
+npm install
+npm run typecheck
+npm run build
+npm test
+```
+
 See [docs/USAGE.md](docs/USAGE.md) for behavior and limitations and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for release verification. CI configuration is not yet defined. Contributions are intended to use the repository's Apache-2.0 license; confirm any third-party rights and contribution terms before submitting. No CLA or DCO is assumed at this stage.
 
 Maintainer-led review is the initial proposed governance model. Do not treat a roadmap issue as an implementation commitment.

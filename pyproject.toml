@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sonicfacet"
-version = "0.3.0.dev0"
+version = "0.4.0.dev0"
 description = "Local-first engine for understanding, representing, and evolving musical taste."
 readme = "README.md"
 license = "Apache-2.0"
@@ -27,14 +27,25 @@ dependencies = [
   "pydantic>=2,<3",
 ]
 
+[project.optional-dependencies]
+api = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+  "python-multipart>=0.0.9,<1",
+]
+
 [project.scripts]
 sonicfacet = "sonicfacet.cli:main"
 
 [dependency-groups]
 dev = [
+  "fastapi>=0.115,<1",
+  "httpx>=0.27,<1",
   "mypy>=1.11",
   "pytest>=8",
+  "python-multipart>=0.0.9,<1",
   "ruff>=0.6",
+  "uvicorn>=0.30,<1",
 ]
 
 [tool.hatch.build.targets.wheel]

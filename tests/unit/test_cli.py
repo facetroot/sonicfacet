@@ -514,6 +514,17 @@ def test_restore_cli_invalid_file_returns_exit_3(
     assert "error:" in capsys.readouterr().err
 
 
+def test_serve_cli_rejects_non_loopback_without_opt_in_and_token(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("SONICFACET_API_TOKEN", raising=False)
+    assert main(["serve", "--host", "0.0.0.0"]) == 2
+    assert "allow-non-local" in capsys.readouterr().err
+
+    assert main(["serve", "--host", "0.0.0.0", "--allow-non-local"]) == 2
+    assert "SONICFACET_API_TOKEN" in capsys.readouterr().err
+
+
 def test_import_invalid_json_returns_exit_3(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

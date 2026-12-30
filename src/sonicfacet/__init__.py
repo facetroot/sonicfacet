@@ -9,7 +9,7 @@ from sonicfacet.errors import (
     ValidationError,
 )
 
-__version__ = "0.3.0.dev0"
+__version__ = "0.4.0.dev0"
 
 __all__ = [
     "IdentityResolutionError",

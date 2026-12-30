@@ -1,6 +1,6 @@
-# Usage guide — v0.3 developer preview
+# Usage guide — v0.4 developer preview
 
-Status: describes the v0.3.0.dev0 (Evolve baselines) Core SDK, CLI and storage behavior. v0.1.0rc1 and v0.2/v0.3 development revisions are not published yet; see the [release checklist](RELEASE_CHECKLIST.md).
+Status: describes the v0.4.0.dev0 (Connect) Core SDK, CLI, local REST API, TypeScript SDK and storage behavior. v0.1.0rc1 and v0.2–v0.4 development revisions are not published yet; see the [release checklist](RELEASE_CHECKLIST.md).
 
 All examples use synthetic fixtures. Never commit personal listening history, exports, overrides, metadata, catalogs or database files. Keep private data in ignored local paths such as `.local/` or outside the repository.
 
@@ -61,6 +61,7 @@ sonicfacet prospective report [--db PATH] [--json]
 sonicfacet export <path> [--db PATH] [--json]
 sonicfacet restore <path> [--db PATH] [--json]
 sonicfacet regress --before <db> --after <db> [--json]
+sonicfacet serve [--host HOST] [--port PORT] [--db PATH] [--allow-non-local]
 ```
 
 Supported listening-history `--source` adapters:
@@ -216,6 +217,53 @@ uv run sonicfacet restore .local/private-export.json --db .local/restored.db
 
 Errors go to stderr; results, including `--json` output, go to stdout.
 
+## Local REST API and TypeScript SDK (v0.4)
+
+Optional API dependencies:
+
+```sh
+uv sync --frozen --extra api
+uv run sonicfacet serve --host 127.0.0.1 --port 8000 --db .local/demo.db
+```
+
+- API prefix `/api/v1`; OpenAPI docs at `http://127.0.0.1:8000/docs` when running, and the tracked contract artifact is [openapi.json](openapi.json).
+- The API calls the same Core SDK operations as the CLI (no duplicated domain logic).
+- **Security:** loopback binding by default. Non-loopback hosts require `--allow-non-local` plus `SONICFACET_API_TOKEN` in the environment; when set, every `/api/v1/*` request requires `Authorization: Bearer <token>`. No broad CORS, telemetry or credentials in logs/exports. Uploads are bounded and written to temporary paths.
+- **Errors:** JSON `{"error":{"type":"...","message":"..."}}` with value-free messages; validation/source-format -> 422, duplicate/conflict -> 409, not found -> 404, payload too large -> 413, storage/migration -> 503.
+
+Endpoints:
+
+| Method/path | Purpose |
+|---|---|
+| `GET /api/v1/health`, `GET /api/v1/version` | Health/version and algorithm/schema identifiers |
+| `POST /api/v1/imports` | Upload history file (`source` + `file` multipart) |
+| `POST /api/v1/metadata/enrich` | Upload `manual_json` metadata file |
+| `GET /api/v1/profile?context=`, `GET /api/v1/insights?context=`, `GET /api/v1/timeline?days=&periods=&context=` | Derived profile/insights/timeline |
+| `GET/POST/DELETE /api/v1/overrides`, `/contexts`, `/feedback` | Declaration management (soft retraction) |
+| `POST /api/v1/discovery/discover`, `/similar`, `/evaluate` | Local catalog discovery/similarity/evaluation (multipart) |
+| `GET/POST/DELETE /api/v1/prospective/feedback`, `GET /api/v1/prospective/report` | Opt-in local prospective feedback/report |
+| `GET /api/v1/export`, `POST /api/v1/restore`, `POST /api/v1/regress` | Private export/restore (bounded) and regression comparison |
+
+TypeScript SDK in `packages/sdk` (private ESM package, standard `fetch`, no runtime dependencies):
+
+```sh
+cd packages/sdk
+npm install
+npm run build
+npm test
+```
+
+```ts
+import { SonicFacetClient } from "./packages/sdk/dist/index.js";
+
+const client = new SonicFacetClient({ baseUrl: "http://127.0.0.1:8000" });
+const health = await client.health();
+const profile = await client.getProfile();
+const overrides = await client.listOverrides();
+```
+
+No new live provider adapters are enabled in v0.4; ListenBrainz/MusicBrainz/Last.fm/Spotify/Apple etc remain behind terms/license review.
+
 ## Core SDK
 
 The CLI is a thin adapter over the Core SDK; the same flow is available in Python:
@@ -281,6 +329,7 @@ Public modules:
 | `sonicfacet.discovery` | `load_catalog_file`, `discover`, `find_similar` |
 | `sonicfacet.evaluation` | `load_evaluation_labels_file`, `evaluate_discovery`, `build_prospective_report`, `compare_profiles` |
 | `sonicfacet.prospective` | `record_exposures`, `record_prospective_feedback` |
+| `sonicfacet.api` | optional `create_app(db_path, token=...)` FastAPI adapter |
 | `sonicfacet.storage` | `SqliteStore`, `connect`, `migrate`, store protocols |
 | `sonicfacet.export` | `build_export`, `export_to_file`, `restore_from_file`, export models |
 | `sonicfacet.errors` | `SonicFacetError` hierarchy: `ValidationError`, `SourceFormatError`, `IdentityResolutionError`, `StorageError`, `MigrationError` |
@@ -288,7 +337,7 @@ Public modules:
 
 `sonicfacet` is importable as a package, and `python -m sonicfacet` runs the same CLI entry point.
 
-## Known limitations (v0.3)
+## Known limitations (v0.4)
 
 - Profile/insights/timeline remain deterministic evidence baselines; no numeric affinity weights, calibrated confidence, acoustic analysis, embeddings or LLM inference.
 - Timeline periods are anchored sliding windows only (not UTC calendar periods) and are derived, not persisted; temporary/enduring labels are observable presence rules, not psychological states.
@@ -299,7 +348,8 @@ Public modules:
 - Basic genre/style matching depends on optional metadata coverage; missing dimensions remain unknown and cause caveats rather than guesses.
 - Time windows are anchored to the newest event; day boundaries are UTC. Identity resolution still uses valid MBIDs and normalized names only, with conflicting MBIDs flagged ambiguous.
 - Last.fm recent-tracks CSV support remains experimental while terms review is pending.
-- Recommendation, Similar to This and discovery here are small explainable baselines, not proof of real-world quality; the REST API, TypeScript SDK and reference application are later milestones.
+- Recommendation, Similar to This and discovery here are small explainable baselines, not proof of real-world quality; the TypeScript reference application is the next milestone.
+- v0.4 API is a local single-user adapter (no multi-tenant auth/cloud hosting); SDK is private and not published to npm.
 - There is no hard-deletion command yet; exports contain all locally stored personal data/notes and should be protected like the database itself.
 
 ## Development checks

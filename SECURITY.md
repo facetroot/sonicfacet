@@ -8,6 +8,8 @@ Use the project's GitHub private vulnerability reporting feature once enabled. I
 
 Maintainers will triage reports in good faith; response timelines and supported version policy will be defined before a stable release.
 
+For the optional local API (`sonicfacet serve`), loopback binding is the default. Non-loopback exposure requires explicit `--allow-non-local` and an environment bearer token (`SONICFACET_API_TOKEN`); never put tokens in URLs, logs, exports or issues. The API is a single-user local adapter, not a hardened multi-tenant internet service.
+
 ## Design commitments
 
 Local-first data processing, explicit external access, least privilege, no telemetry by default, source-specific retention, safe input validation, bounded ingestion, separation of credentials from profiles/logs, and consent-based sharing. Optional AI providers must not receive private feedback by default.

@@ -1,0 +1,4201 @@
+{
+  "components": {
+    "schemas": {
+      "ArtistRecurrence": {
+        "additionalProperties": false,
+        "description": "Artist presence across recent evidence windows.",
+        "properties": {
+          "algorithm_version": {
+            "default": "profile-baseline-v4",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "distinct_days": {
+            "minimum": 1.0,
+            "title": "Distinct Days",
+            "type": "integer"
+          },
+          "first_played_utc": {
+            "format": "date-time",
+            "title": "First Played Utc",
+            "type": "string"
+          },
+          "is_recurring": {
+            "title": "Is Recurring",
+            "type": "boolean"
+          },
+          "last_played_utc": {
+            "format": "date-time",
+            "title": "Last Played Utc",
+            "type": "string"
+          },
+          "method": {
+            "default": "recurrence_across_windows_v1",
+            "title": "Method",
+            "type": "string"
+          },
+          "normalized_artist": {
+            "title": "Normalized Artist",
+            "type": "string"
+          },
+          "periods": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Periods",
+            "type": "array"
+          },
+          "plays": {
+            "minimum": 1.0,
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "artist",
+          "normalized_artist",
+          "periods",
+          "is_recurring",
+          "plays",
+          "distinct_days",
+          "first_played_utc",
+          "last_played_utc"
+        ],
+        "title": "ArtistRecurrence",
+        "type": "object"
+      },
+      "Body_create_import_api_v1_imports_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "source"
+        ],
+        "title": "Body_create_import_api_v1_imports_post",
+        "type": "object"
+      },
+      "Body_discovery_discover_api_v1_discovery_discover_post": {
+        "properties": {
+          "catalog": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Catalog",
+            "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "limit": {
+            "default": 20,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "record_exposure": {
+            "default": false,
+            "title": "Record Exposure",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "catalog"
+        ],
+        "title": "Body_discovery_discover_api_v1_discovery_discover_post",
+        "type": "object"
+      },
+      "Body_discovery_evaluate_api_v1_discovery_evaluate_post": {
+        "properties": {
+          "catalog": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Catalog",
+            "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "k": {
+            "default": 10,
+            "title": "K",
+            "type": "integer"
+          },
+          "labels": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Labels",
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalog",
+          "labels"
+        ],
+        "title": "Body_discovery_evaluate_api_v1_discovery_evaluate_post",
+        "type": "object"
+      },
+      "Body_discovery_similar_api_v1_discovery_similar_post": {
+        "properties": {
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "catalog": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Catalog",
+            "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "limit": {
+            "default": 20,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "record_exposure": {
+            "default": false,
+            "title": "Record Exposure",
+            "type": "boolean"
+          },
+          "track": {
+            "title": "Track",
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalog",
+          "artist",
+          "track"
+        ],
+        "title": "Body_discovery_similar_api_v1_discovery_similar_post",
+        "type": "object"
+      },
+      "Body_enrich_metadata_api_v1_metadata_enrich_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "source": {
+            "default": "manual_json",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_enrich_metadata_api_v1_metadata_enrich_post",
+        "type": "object"
+      },
+      "Body_regress_profiles_api_v1_regress_post": {
+        "properties": {
+          "after": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Before",
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "Body_regress_profiles_api_v1_regress_post",
+        "type": "object"
+      },
+      "Body_restore_store_api_v1_restore_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_restore_store_api_v1_restore_post",
+        "type": "object"
+      },
+      "ContextCreateRequest": {
+        "additionalProperties": false,
+        "description": "Request body for creating an explicit user context.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ContextCreateRequest",
+        "type": "object"
+      },
+      "DiscoveryExposure": {
+        "additionalProperties": false,
+        "description": "Persisted exposure record with identity and provenance.",
+        "properties": {
+          "algorithm_version": {
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "catalog_license": {
+            "title": "Catalog License",
+            "type": "string"
+          },
+          "catalog_source": {
+            "title": "Catalog Source",
+            "type": "string"
+          },
+          "exposure_id": {
+            "minimum": 1.0,
+            "title": "Exposure Id",
+            "type": "integer"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/DiscoveryMode"
+          },
+          "profile_algorithm_version": {
+            "title": "Profile Algorithm Version",
+            "type": "string"
+          },
+          "rank": {
+            "minimum": 1.0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "shown_at_utc": {
+            "format": "date-time",
+            "title": "Shown At Utc",
+            "type": "string"
+          },
+          "track": {
+            "title": "Track",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "artist",
+          "track",
+          "mode",
+          "rank",
+          "algorithm_version",
+          "catalog_source",
+          "catalog_license",
+          "profile_algorithm_version",
+          "shown_at_utc",
+          "exposure_id"
+        ],
+        "title": "DiscoveryExposure",
+        "type": "object"
+      },
+      "DiscoveryMode": {
+        "enum": [
+          "discover",
+          "similar"
+        ],
+        "title": "DiscoveryMode",
+        "type": "string"
+      },
+      "DiversitySummary": {
+        "additionalProperties": false,
+        "description": "Evidence-only concentration shares for one window.",
+        "properties": {
+          "top_5_artists_share": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top 5 Artists Share"
+          },
+          "top_artist_share": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Artist Share"
+          },
+          "top_track_share": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Track Share"
+          }
+        },
+        "title": "DiversitySummary",
+        "type": "object"
+      },
+      "EvaluationReport": {
+        "additionalProperties": false,
+        "description": "Reproducible comparison of proposed ranking and popularity baseline.",
+        "properties": {
+          "algorithm_version": {
+            "default": "evaluation-baseline-v1",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "baseline_algorithm_version": {
+            "default": "popularity-baseline-v1",
+            "title": "Baseline Algorithm Version",
+            "type": "string"
+          },
+          "catalog_size": {
+            "minimum": 0.0,
+            "title": "Catalog Size",
+            "type": "integer"
+          },
+          "k": {
+            "minimum": 1.0,
+            "title": "K",
+            "type": "integer"
+          },
+          "limitations": {
+            "default": [
+              "labels_must_be_explicit_and_consented",
+              "no_prospective_validation",
+              "synthetic_or_small_catalogs_are_not_quality_proof"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "popularity_baseline": {
+            "$ref": "#/components/schemas/RankingMetrics"
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/RankingMetrics"
+          },
+          "proposed_algorithm_version": {
+            "title": "Proposed Algorithm Version",
+            "type": "string"
+          },
+          "relevant_count": {
+            "minimum": 0.0,
+            "title": "Relevant Count",
+            "type": "integer"
+          },
+          "schema_version": {
+            "default": "1",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "k",
+          "catalog_size",
+          "relevant_count",
+          "proposed_algorithm_version",
+          "proposed",
+          "popularity_baseline"
+        ],
+        "title": "EvaluationReport",
+        "type": "object"
+      },
+      "EvidenceSummary": {
+        "additionalProperties": false,
+        "description": "Simple observation counts backing one signal; no weighted score.",
+        "properties": {
+          "distinct_days": {
+            "minimum": 1.0,
+            "title": "Distinct Days",
+            "type": "integer"
+          },
+          "first_played_utc": {
+            "format": "date-time",
+            "title": "First Played Utc",
+            "type": "string"
+          },
+          "last_played_utc": {
+            "format": "date-time",
+            "title": "Last Played Utc",
+            "type": "string"
+          },
+          "plays": {
+            "minimum": 1.0,
+            "title": "Plays",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plays",
+          "distinct_days",
+          "first_played_utc",
+          "last_played_utc"
+        ],
+        "title": "EvidenceSummary",
+        "type": "object"
+      },
+      "ExportBundle": {
+        "additionalProperties": false,
+        "description": "Complete private export of a local SonicFacet store.",
+        "properties": {
+          "application_version": {
+            "title": "Application Version",
+            "type": "string"
+          },
+          "contexts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UserContext"
+            },
+            "title": "Contexts",
+            "type": "array"
+          },
+          "discovery_exposures": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryExposure"
+            },
+            "title": "Discovery Exposures",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "exported_at_utc": {
+            "format": "date-time",
+            "title": "Exported At Utc",
+            "type": "string"
+          },
+          "import_batches": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedImportBatch"
+            },
+            "title": "Import Batches",
+            "type": "array"
+          },
+          "metadata_records": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MetadataRecord"
+            },
+            "title": "Metadata Records",
+            "type": "array"
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/UserOverride"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "profile_snapshots": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedProfileSnapshot"
+            },
+            "title": "Profile Snapshots",
+            "type": "array"
+          },
+          "prospective_feedback": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProspectiveFeedback"
+            },
+            "title": "Prospective Feedback",
+            "type": "array"
+          },
+          "schema_version": {
+            "default": "3",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "user_feedback": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UserFeedback"
+            },
+            "title": "User Feedback",
+            "type": "array"
+          }
+        },
+        "required": [
+          "exported_at_utc",
+          "application_version",
+          "import_batches",
+          "events",
+          "overrides",
+          "profile_snapshots"
+        ],
+        "title": "ExportBundle",
+        "type": "object"
+      },
+      "ExportedEvent": {
+        "additionalProperties": false,
+        "description": "Listening event tied to its source import batch.",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/ListeningEvent"
+          },
+          "import_batch_id": {
+            "minimum": 1.0,
+            "title": "Import Batch Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "import_batch_id",
+          "event"
+        ],
+        "title": "ExportedEvent",
+        "type": "object"
+      },
+      "ExportedImportBatch": {
+        "additionalProperties": false,
+        "description": "Provenance record for one import run.",
+        "properties": {
+          "adapter_version": {
+            "title": "Adapter Version",
+            "type": "string"
+          },
+          "imported_at_utc": {
+            "format": "date-time",
+            "title": "Imported At Utc",
+            "type": "string"
+          },
+          "report": {
+            "$ref": "#/components/schemas/ImportReport"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_batch_id": {
+            "minimum": 1.0,
+            "title": "Source Batch Id",
+            "type": "integer"
+          },
+          "source_file_hash": {
+            "title": "Source File Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_batch_id",
+          "source",
+          "adapter_version",
+          "source_file_hash",
+          "imported_at_utc",
+          "report"
+        ],
+        "title": "ExportedImportBatch",
+        "type": "object"
+      },
+      "ExportedProfileSnapshot": {
+        "additionalProperties": false,
+        "description": "Persisted profile snapshot included in the export.",
+        "properties": {
+          "created_at_utc": {
+            "format": "date-time",
+            "title": "Created At Utc",
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/TasteProfile"
+          },
+          "snapshot_id": {
+            "minimum": 1.0,
+            "title": "Snapshot Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "snapshot_id",
+          "created_at_utc",
+          "profile"
+        ],
+        "title": "ExportedProfileSnapshot",
+        "type": "object"
+      },
+      "FeedbackCreateRequest": {
+        "additionalProperties": false,
+        "description": "Request body for creating structured user feedback.",
+        "properties": {
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FeedbackKind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/OverrideTarget"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          }
+        },
+        "required": [
+          "target_type",
+          "kind",
+          "artist"
+        ],
+        "title": "FeedbackCreateRequest",
+        "type": "object"
+      },
+      "FeedbackKind": {
+        "enum": [
+          "preference_shift",
+          "revisit",
+          "avoid",
+          "note_tag"
+        ],
+        "title": "FeedbackKind",
+        "type": "string"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IdentityStatus": {
+        "description": "Resolution state of the entity identifiers on an event.",
+        "enum": [
+          "resolved",
+          "ambiguous",
+          "unresolved"
+        ],
+        "title": "IdentityStatus",
+        "type": "string"
+      },
+      "ImportIssue": {
+        "description": "Value-free issue entry safe to print, log and export.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImportIssueKind"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "row_number",
+          "code",
+          "message"
+        ],
+        "title": "ImportIssue",
+        "type": "object"
+      },
+      "ImportIssueKind": {
+        "enum": [
+          "rejected",
+          "duplicate"
+        ],
+        "title": "ImportIssueKind",
+        "type": "string"
+      },
+      "ImportReport": {
+        "additionalProperties": false,
+        "description": "Structured result of one import run.",
+        "properties": {
+          "accepted": {
+            "minimum": 0.0,
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "adapter_version": {
+            "title": "Adapter Version",
+            "type": "string"
+          },
+          "duplicates": {
+            "minimum": 0.0,
+            "title": "Duplicates",
+            "type": "integer"
+          },
+          "identity_status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Identity Status Counts",
+            "type": "object"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ImportIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "mbid_coverage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Mbid Coverage",
+            "type": "object"
+          },
+          "rejected": {
+            "minimum": 0.0,
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "total_rows": {
+            "minimum": 0.0,
+            "title": "Total Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "adapter_version",
+          "total_rows",
+          "accepted",
+          "rejected",
+          "duplicates",
+          "identity_status_counts",
+          "mbid_coverage",
+          "issues"
+        ],
+        "title": "ImportReport",
+        "type": "object"
+      },
+      "Insight": {
+        "additionalProperties": false,
+        "description": "One deterministic observation with evidence references and caveats.",
+        "properties": {
+          "caveats": {
+            "items": {
+              "$ref": "#/components/schemas/InsightCaveat"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InsightKind"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "description",
+          "windows",
+          "evidence_refs",
+          "caveats"
+        ],
+        "title": "Insight",
+        "type": "object"
+      },
+      "InsightCaveat": {
+        "enum": [
+          "no_events",
+          "single_event_evidence",
+          "single_play_evidence",
+          "identity_uncertainty",
+          "all_time_top_not_in_recent_top",
+          "recent_top_signals_truncated",
+          "previous_window_empty",
+          "previous_window_sparse",
+          "no_recurring_artists",
+          "no_diversity_signal"
+        ],
+        "title": "InsightCaveat",
+        "type": "string"
+      },
+      "InsightKind": {
+        "enum": [
+          "coverage_summary",
+          "top_artist_share",
+          "top_track_repeat",
+          "recent_activity_comparison",
+          "period_comparison",
+          "artist_recurrence",
+          "diversity_summary",
+          "repetition_pattern",
+          "feedback_summary"
+        ],
+        "title": "InsightKind",
+        "type": "string"
+      },
+      "InsightReport": {
+        "additionalProperties": false,
+        "description": "Versioned insight set tied to a profile algorithm and coverage.",
+        "properties": {
+          "algorithm_version": {
+            "default": "insights-baseline-v3",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "anchor_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor Utc"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/ProfileCoverage"
+          },
+          "insights": {
+            "items": {
+              "$ref": "#/components/schemas/Insight"
+            },
+            "title": "Insights",
+            "type": "array"
+          },
+          "profile_algorithm_version": {
+            "title": "Profile Algorithm Version",
+            "type": "string"
+          },
+          "schema_version": {
+            "default": "3",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile_algorithm_version",
+          "anchor_utc",
+          "coverage",
+          "insights"
+        ],
+        "title": "InsightReport",
+        "type": "object"
+      },
+      "LifecycleSignal": {
+        "additionalProperties": false,
+        "description": "Observable lifecycle label for one artist or track across periods.\n\n``first_period_index`` is the oldest period where the entity is present\n(largest index); ``last_period_index`` is the newest (smallest index).",
+        "properties": {
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "entity_type": {
+            "$ref": "#/components/schemas/SignalEntityType"
+          },
+          "first_period_index": {
+            "minimum": 0.0,
+            "title": "First Period Index",
+            "type": "integer"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LifecycleStatus"
+          },
+          "last_period_index": {
+            "minimum": 0.0,
+            "title": "Last Period Index",
+            "type": "integer"
+          },
+          "latest_period_plays": {
+            "minimum": 0.0,
+            "title": "Latest Period Plays",
+            "type": "integer"
+          },
+          "method": {
+            "default": "lifecycle_presence_v1",
+            "title": "Method",
+            "type": "string"
+          },
+          "normalized_artist": {
+            "title": "Normalized Artist",
+            "type": "string"
+          },
+          "normalized_track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Track"
+          },
+          "periods_present": {
+            "minimum": 1.0,
+            "title": "Periods Present",
+            "type": "integer"
+          },
+          "rule_version": {
+            "default": "lifecycle-presence-v1",
+            "title": "Rule Version",
+            "type": "string"
+          },
+          "total_plays": {
+            "minimum": 1.0,
+            "title": "Total Plays",
+            "type": "integer"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          }
+        },
+        "required": [
+          "entity_type",
+          "artist",
+          "normalized_artist",
+          "label",
+          "periods_present",
+          "latest_period_plays",
+          "total_plays",
+          "first_period_index",
+          "last_period_index"
+        ],
+        "title": "LifecycleSignal",
+        "type": "object"
+      },
+      "LifecycleStatus": {
+        "description": "Observable presence label derived from explicit period rules.",
+        "enum": [
+          "emerging",
+          "recurring",
+          "long_running",
+          "temporary",
+          "dormant"
+        ],
+        "title": "LifecycleStatus",
+        "type": "string"
+      },
+      "ListeningEvent": {
+        "additionalProperties": false,
+        "description": "A normalized listening observation with provenance.",
+        "properties": {
+          "adapter_version": {
+            "minLength": 1,
+            "title": "Adapter Version",
+            "type": "string"
+          },
+          "album_mbid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Album Mbid"
+          },
+          "artist_mbid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artist Mbid"
+          },
+          "idempotency_key": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "identity_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Reason"
+          },
+          "identity_status": {
+            "$ref": "#/components/schemas/IdentityStatus",
+            "default": "unresolved"
+          },
+          "normalized_album": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Album"
+          },
+          "normalized_artist": {
+            "minLength": 1,
+            "title": "Normalized Artist",
+            "type": "string"
+          },
+          "normalized_track": {
+            "minLength": 1,
+            "title": "Normalized Track",
+            "type": "string"
+          },
+          "raw_album": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Album"
+          },
+          "raw_artist": {
+            "minLength": 1,
+            "title": "Raw Artist",
+            "type": "string"
+          },
+          "raw_timestamp": {
+            "minLength": 1,
+            "title": "Raw Timestamp",
+            "type": "string"
+          },
+          "raw_track": {
+            "minLength": 1,
+            "title": "Raw Track",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "source_event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Event Id"
+          },
+          "timestamp_utc": {
+            "format": "date-time",
+            "title": "Timestamp Utc",
+            "type": "string"
+          },
+          "track_mbid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Mbid"
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "source",
+          "adapter_version",
+          "raw_timestamp",
+          "timestamp_utc",
+          "raw_artist",
+          "raw_track",
+          "normalized_artist",
+          "normalized_track"
+        ],
+        "title": "ListeningEvent",
+        "type": "object"
+      },
+      "MetadataCoverage": {
+        "additionalProperties": false,
+        "description": "Coverage summary for optional metadata enrichment in a profile.",
+        "properties": {
+          "events_skipped_ambiguous": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Events Skipped Ambiguous",
+            "type": "integer"
+          },
+          "events_with_metadata": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Events With Metadata",
+            "type": "integer"
+          },
+          "events_without_metadata": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Events Without Metadata",
+            "type": "integer"
+          },
+          "records_total": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Records Total",
+            "type": "integer"
+          },
+          "source_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Source Counts",
+            "type": "object"
+          }
+        },
+        "title": "MetadataCoverage",
+        "type": "object"
+      },
+      "MetadataDimension": {
+        "enum": [
+          "genre",
+          "style",
+          "release_year"
+        ],
+        "title": "MetadataDimension",
+        "type": "string"
+      },
+      "MetadataEntityType": {
+        "enum": [
+          "artist",
+          "track"
+        ],
+        "title": "MetadataEntityType",
+        "type": "string"
+      },
+      "MetadataMatchStatus": {
+        "enum": [
+          "matched",
+          "ambiguous"
+        ],
+        "title": "MetadataMatchStatus",
+        "type": "string"
+      },
+      "MetadataRecord": {
+        "additionalProperties": false,
+        "description": "Persisted metadata record with normalized matching names and storage id.",
+        "properties": {
+          "artist": {
+            "minLength": 1,
+            "title": "Artist",
+            "type": "string"
+          },
+          "artist_mbid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artist Mbid"
+          },
+          "entity_type": {
+            "$ref": "#/components/schemas/MetadataEntityType"
+          },
+          "genres": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "license": {
+            "minLength": 1,
+            "title": "License",
+            "type": "string"
+          },
+          "match_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Reason"
+          },
+          "match_status": {
+            "$ref": "#/components/schemas/MetadataMatchStatus",
+            "default": "matched"
+          },
+          "metadata_id": {
+            "minimum": 1.0,
+            "title": "Metadata Id",
+            "type": "integer"
+          },
+          "normalized_artist": {
+            "minLength": 1,
+            "title": "Normalized Artist",
+            "type": "string"
+          },
+          "normalized_track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Track"
+          },
+          "provenance_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provenance Note"
+          },
+          "release_year": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Year"
+          },
+          "retrieved_at_utc": {
+            "format": "date-time",
+            "title": "Retrieved At Utc",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Styles",
+            "type": "array"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          },
+          "track_mbid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Mbid"
+          }
+        },
+        "required": [
+          "entity_type",
+          "artist",
+          "source",
+          "license",
+          "retrieved_at_utc",
+          "metadata_id",
+          "normalized_artist"
+        ],
+        "title": "MetadataRecord",
+        "type": "object"
+      },
+      "MetadataSignal": {
+        "additionalProperties": false,
+        "description": "Traceable metadata aggregation over matched listening events.",
+        "properties": {
+          "algorithm_version": {
+            "default": "profile-metadata-v1",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "artist_count": {
+            "minimum": 1.0,
+            "title": "Artist Count",
+            "type": "integer"
+          },
+          "dimension": {
+            "$ref": "#/components/schemas/MetadataDimension"
+          },
+          "method": {
+            "default": "metadata_aggregation_v1",
+            "title": "Method",
+            "type": "string"
+          },
+          "play_count": {
+            "minimum": 1.0,
+            "title": "Play Count",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dimension",
+          "value",
+          "play_count",
+          "artist_count",
+          "sources"
+        ],
+        "title": "MetadataSignal",
+        "type": "object"
+      },
+      "OverrideCreateRequest": {
+        "additionalProperties": false,
+        "description": "Request body for creating an explicit user override.",
+        "properties": {
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/OverrideDirection"
+          },
+          "scope_end_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope End Utc"
+          },
+          "scope_start_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Start Utc"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/OverrideTarget"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          }
+        },
+        "required": [
+          "target_type",
+          "direction",
+          "artist"
+        ],
+        "title": "OverrideCreateRequest",
+        "type": "object"
+      },
+      "OverrideDirection": {
+        "enum": [
+          "affinity",
+          "exclusion"
+        ],
+        "title": "OverrideDirection",
+        "type": "string"
+      },
+      "OverrideTarget": {
+        "enum": [
+          "artist",
+          "track"
+        ],
+        "title": "OverrideTarget",
+        "type": "string"
+      },
+      "PreferenceSignal": {
+        "additionalProperties": false,
+        "description": "Traceable evidence summary for an artist or track within one window.",
+        "properties": {
+          "algorithm_version": {
+            "default": "profile-baseline-v4",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "entity_type": {
+            "$ref": "#/components/schemas/SignalEntityType"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceSummary"
+          },
+          "method": {
+            "default": "evidence_counts_v1",
+            "title": "Method",
+            "type": "string"
+          },
+          "normalized_artist": {
+            "title": "Normalized Artist",
+            "type": "string"
+          },
+          "normalized_track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Track"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          },
+          "window": {
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_type",
+          "artist",
+          "normalized_artist",
+          "window",
+          "evidence"
+        ],
+        "title": "PreferenceSignal",
+        "type": "object"
+      },
+      "ProfileCoverage": {
+        "additionalProperties": false,
+        "description": "Coverage and known limitations of the derived profile.",
+        "properties": {
+          "events_included": {
+            "minimum": 0.0,
+            "title": "Events Included",
+            "type": "integer"
+          },
+          "excluded_by_override": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Excluded By Override",
+            "type": "integer"
+          },
+          "identity_status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Identity Status Counts",
+            "type": "object"
+          },
+          "limitations": {
+            "default": [
+              "plays_are_not_endorsement",
+              "day_boundaries_use_utc",
+              "windows_anchor_to_latest_event",
+              "previous_windows_are_half_open",
+              "unsupported_dimensions_are_unknown",
+              "identity_conflicts_kept_ambiguous",
+              "confidence_not_calibrated"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mbid_coverage": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Mbid Coverage",
+            "type": "object"
+          },
+          "source_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Source Counts",
+            "type": "object"
+          },
+          "unsupported_dimensions": {
+            "default": [
+              "style",
+              "sound",
+              "vocal_traits",
+              "musical_structure",
+              "subjective_emotional_expression",
+              "exploration_preference"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unsupported Dimensions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "events_included",
+          "identity_status_counts",
+          "mbid_coverage",
+          "source_counts"
+        ],
+        "title": "ProfileCoverage",
+        "type": "object"
+      },
+      "ProfileRegressionReport": {
+        "additionalProperties": false,
+        "description": "Reproducible comparison report between two profile snapshots.",
+        "properties": {
+          "algorithm_changed": {
+            "title": "Algorithm Changed",
+            "type": "boolean"
+          },
+          "algorithm_version": {
+            "default": "regression-check-v1",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "events_delta": {
+            "title": "Events Delta",
+            "type": "integer"
+          },
+          "excluded_by_override_delta": {
+            "title": "Excluded By Override Delta",
+            "type": "integer"
+          },
+          "explanations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Explanations",
+            "type": "array"
+          },
+          "metadata_signals_changed": {
+            "title": "Metadata Signals Changed",
+            "type": "boolean"
+          },
+          "overrides_preserved": {
+            "title": "Overrides Preserved",
+            "type": "boolean"
+          },
+          "schema_changed": {
+            "title": "Schema Changed",
+            "type": "boolean"
+          },
+          "schema_version": {
+            "default": "1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/RegressionWindowChange"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changed",
+          "schema_changed",
+          "algorithm_changed",
+          "events_delta",
+          "excluded_by_override_delta",
+          "windows",
+          "metadata_signals_changed",
+          "overrides_preserved",
+          "explanations"
+        ],
+        "title": "ProfileRegressionReport",
+        "type": "object"
+      },
+      "ProspectiveFeedback": {
+        "additionalProperties": false,
+        "description": "Persisted prospective feedback record with lifecycle metadata.",
+        "properties": {
+          "context_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Id"
+          },
+          "created_at_utc": {
+            "format": "date-time",
+            "title": "Created At Utc",
+            "type": "string"
+          },
+          "exposure_id": {
+            "minimum": 1.0,
+            "title": "Exposure Id",
+            "type": "integer"
+          },
+          "feedback_id": {
+            "minimum": 1.0,
+            "title": "Feedback Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProspectiveFeedbackKind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "retracted_at_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retracted At Utc"
+          }
+        },
+        "required": [
+          "exposure_id",
+          "kind",
+          "feedback_id",
+          "created_at_utc"
+        ],
+        "title": "ProspectiveFeedback",
+        "type": "object"
+      },
+      "ProspectiveFeedbackCreateRequest": {
+        "additionalProperties": false,
+        "description": "Request body for adding explicit feedback to a recorded exposure.",
+        "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "exposure_id": {
+            "minimum": 1.0,
+            "title": "Exposure Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProspectiveFeedbackKind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "exposure_id",
+          "kind"
+        ],
+        "title": "ProspectiveFeedbackCreateRequest",
+        "type": "object"
+      },
+      "ProspectiveFeedbackKind": {
+        "enum": [
+          "relevant",
+          "not_relevant",
+          "later",
+          "note"
+        ],
+        "title": "ProspectiveFeedbackKind",
+        "type": "string"
+      },
+      "ProspectiveReport": {
+        "additionalProperties": false,
+        "description": "Deterministic report over local explicit exposure feedback.",
+        "properties": {
+          "active_feedback_total": {
+            "minimum": 0.0,
+            "title": "Active Feedback Total",
+            "type": "integer"
+          },
+          "algorithm_version": {
+            "default": "prospective-evaluation-v1",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "exposures_total": {
+            "minimum": 0.0,
+            "title": "Exposures Total",
+            "type": "integer"
+          },
+          "feedback_total": {
+            "minimum": 0.0,
+            "title": "Feedback Total",
+            "type": "integer"
+          },
+          "kind_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Kind Counts",
+            "type": "object"
+          },
+          "limitations": {
+            "default": [
+              "local_opt_in_feedback_only",
+              "small_samples_are_not_statistical_proof",
+              "explicit_labels_never_inferred_from_listens"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "relevant_share": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevant Share"
+          },
+          "responded_exposures": {
+            "minimum": 0.0,
+            "title": "Responded Exposures",
+            "type": "integer"
+          },
+          "response_rate": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Response Rate",
+            "type": "number"
+          },
+          "schema_version": {
+            "default": "1",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "exposures_total",
+          "responded_exposures",
+          "response_rate",
+          "feedback_total",
+          "active_feedback_total"
+        ],
+        "title": "ProspectiveReport",
+        "type": "object"
+      },
+      "RankingMetrics": {
+        "additionalProperties": false,
+        "description": "Top-k relevance, diversity and novelty metrics for one ranking.",
+        "properties": {
+          "distinct_artists_at_k": {
+            "minimum": 0.0,
+            "title": "Distinct Artists At K",
+            "type": "integer"
+          },
+          "distinct_genres_at_k": {
+            "minimum": 0.0,
+            "title": "Distinct Genres At K",
+            "type": "integer"
+          },
+          "ndcg_at_k": {
+            "minimum": 0.0,
+            "title": "Ndcg At K",
+            "type": "number"
+          },
+          "novel_share_at_k": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Novel Share At K",
+            "type": "number"
+          },
+          "precision_at_k": {
+            "minimum": 0.0,
+            "title": "Precision At K",
+            "type": "number"
+          },
+          "recall_at_k": {
+            "minimum": 0.0,
+            "title": "Recall At K",
+            "type": "number"
+          }
+        },
+        "required": [
+          "precision_at_k",
+          "recall_at_k",
+          "ndcg_at_k",
+          "distinct_artists_at_k",
+          "distinct_genres_at_k",
+          "novel_share_at_k"
+        ],
+        "title": "RankingMetrics",
+        "type": "object"
+      },
+      "RegressionWindowChange": {
+        "additionalProperties": false,
+        "description": "Before/after summary for one named profile window.",
+        "properties": {
+          "after_events": {
+            "minimum": 0.0,
+            "title": "After Events",
+            "type": "integer"
+          },
+          "after_top_artist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Top Artist"
+          },
+          "before_events": {
+            "minimum": 0.0,
+            "title": "Before Events",
+            "type": "integer"
+          },
+          "before_top_artist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Top Artist"
+          },
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "window": {
+            "title": "Window",
+            "type": "string"
+          }
+        },
+        "required": [
+          "window",
+          "before_events",
+          "after_events",
+          "changed"
+        ],
+        "title": "RegressionWindowChange",
+        "type": "object"
+      },
+      "RestoreReport": {
+        "additionalProperties": false,
+        "description": "Counts of restored and skipped records from a restore run.",
+        "properties": {
+          "contexts_restored": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Contexts Restored",
+            "type": "integer"
+          },
+          "contexts_skipped": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Contexts Skipped",
+            "type": "integer"
+          },
+          "discovery_exposures_restored": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Discovery Exposures Restored",
+            "type": "integer"
+          },
+          "discovery_exposures_skipped": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Discovery Exposures Skipped",
+            "type": "integer"
+          },
+          "events_restored": {
+            "minimum": 0.0,
+            "title": "Events Restored",
+            "type": "integer"
+          },
+          "events_skipped": {
+            "minimum": 0.0,
+            "title": "Events Skipped",
+            "type": "integer"
+          },
+          "feedback_restored": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Feedback Restored",
+            "type": "integer"
+          },
+          "feedback_skipped": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Feedback Skipped",
+            "type": "integer"
+          },
+          "import_batches_restored": {
+            "minimum": 0.0,
+            "title": "Import Batches Restored",
+            "type": "integer"
+          },
+          "import_batches_skipped": {
+            "minimum": 0.0,
+            "title": "Import Batches Skipped",
+            "type": "integer"
+          },
+          "metadata_records_restored": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Metadata Records Restored",
+            "type": "integer"
+          },
+          "metadata_records_skipped": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Metadata Records Skipped",
+            "type": "integer"
+          },
+          "overrides_restored": {
+            "minimum": 0.0,
+            "title": "Overrides Restored",
+            "type": "integer"
+          },
+          "overrides_skipped": {
+            "minimum": 0.0,
+            "title": "Overrides Skipped",
+            "type": "integer"
+          },
+          "profile_snapshots_restored": {
+            "minimum": 0.0,
+            "title": "Profile Snapshots Restored",
+            "type": "integer"
+          },
+          "profile_snapshots_skipped": {
+            "minimum": 0.0,
+            "title": "Profile Snapshots Skipped",
+            "type": "integer"
+          },
+          "prospective_feedback_restored": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Prospective Feedback Restored",
+            "type": "integer"
+          },
+          "prospective_feedback_skipped": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Prospective Feedback Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "import_batches_restored",
+          "import_batches_skipped",
+          "events_restored",
+          "events_skipped",
+          "overrides_restored",
+          "overrides_skipped",
+          "profile_snapshots_restored",
+          "profile_snapshots_skipped"
+        ],
+        "title": "RestoreReport",
+        "type": "object"
+      },
+      "SignalEntityType": {
+        "enum": [
+          "artist",
+          "track"
+        ],
+        "title": "SignalEntityType",
+        "type": "string"
+      },
+      "TasteProfile": {
+        "additionalProperties": false,
+        "description": "Versioned, deterministic baseline profile over a listening history.",
+        "properties": {
+          "algorithm_version": {
+            "default": "profile-baseline-v4",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "anchor_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor Utc"
+          },
+          "artist_limit": {
+            "minimum": 0.0,
+            "title": "Artist Limit",
+            "type": "integer"
+          },
+          "context_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Id"
+          },
+          "contexts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UserContext"
+            },
+            "title": "Contexts",
+            "type": "array"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/ProfileCoverage"
+          },
+          "feedback": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UserFeedback"
+            },
+            "title": "Feedback",
+            "type": "array"
+          },
+          "metadata_coverage": {
+            "$ref": "#/components/schemas/MetadataCoverage"
+          },
+          "metadata_signals": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MetadataSignal"
+            },
+            "title": "Metadata Signals",
+            "type": "array"
+          },
+          "overrides": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/UserOverride"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "recurrence_artists": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ArtistRecurrence"
+            },
+            "title": "Recurrence Artists",
+            "type": "array"
+          },
+          "recurrence_limit": {
+            "default": 50,
+            "minimum": 0.0,
+            "title": "Recurrence Limit",
+            "type": "integer"
+          },
+          "recurrence_truncated": {
+            "default": false,
+            "title": "Recurrence Truncated",
+            "type": "boolean"
+          },
+          "schema_version": {
+            "default": "4",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "track_limit": {
+            "minimum": 0.0,
+            "title": "Track Limit",
+            "type": "integer"
+          },
+          "window_days": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Window Days",
+            "type": "object"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/WindowProfile"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "window_days",
+          "anchor_utc",
+          "artist_limit",
+          "track_limit",
+          "windows",
+          "coverage"
+        ],
+        "title": "TasteProfile",
+        "type": "object"
+      },
+      "TimelineCaveat": {
+        "enum": [
+          "no_events",
+          "sparse_periods",
+          "truncated_period_signals",
+          "truncated_lifecycle",
+          "identity_uncertainty",
+          "events_outside_periods"
+        ],
+        "title": "TimelineCaveat",
+        "type": "string"
+      },
+      "TimelineCoverage": {
+        "additionalProperties": false,
+        "description": "Coverage and known limitations of a derived timeline.",
+        "properties": {
+          "events_included": {
+            "minimum": 0.0,
+            "title": "Events Included",
+            "type": "integer"
+          },
+          "events_outside_periods": {
+            "minimum": 0.0,
+            "title": "Events Outside Periods",
+            "type": "integer"
+          },
+          "excluded_by_override": {
+            "minimum": 0.0,
+            "title": "Excluded By Override",
+            "type": "integer"
+          },
+          "identity_status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Identity Status Counts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "events_included",
+          "excluded_by_override",
+          "events_outside_periods"
+        ],
+        "title": "TimelineCoverage",
+        "type": "object"
+      },
+      "TimelineInsight": {
+        "additionalProperties": false,
+        "description": "One deterministic timeline observation with evidence and caveats.",
+        "properties": {
+          "caveats": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineCaveat"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TimelineInsightKind"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "description",
+          "evidence_refs",
+          "caveats"
+        ],
+        "title": "TimelineInsight",
+        "type": "object"
+      },
+      "TimelineInsightKind": {
+        "enum": [
+          "lifecycle_summary",
+          "period_shift",
+          "recurring_artists"
+        ],
+        "title": "TimelineInsightKind",
+        "type": "string"
+      },
+      "TimelinePeriod": {
+        "additionalProperties": false,
+        "description": "One anchored period slice of the timeline.\n\nPeriod 0 includes both endpoints (``start_utc <= timestamp <= end_utc``).\nOlder periods are half-open (``start_utc <= timestamp < end_utc``) so\nboundary events are counted exactly once.",
+        "properties": {
+          "active_days": {
+            "minimum": 0.0,
+            "title": "Active Days",
+            "type": "integer"
+          },
+          "artist_signals": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineSignal"
+            },
+            "title": "Artist Signals",
+            "type": "array"
+          },
+          "artists_truncated": {
+            "title": "Artists Truncated",
+            "type": "boolean"
+          },
+          "end_exclusive": {
+            "title": "End Exclusive",
+            "type": "boolean"
+          },
+          "end_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Utc"
+          },
+          "event_count": {
+            "minimum": 0.0,
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "index": {
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "start_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Utc"
+          },
+          "total_unique_artists": {
+            "minimum": 0.0,
+            "title": "Total Unique Artists",
+            "type": "integer"
+          },
+          "total_unique_tracks": {
+            "minimum": 0.0,
+            "title": "Total Unique Tracks",
+            "type": "integer"
+          },
+          "track_signals": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineSignal"
+            },
+            "title": "Track Signals",
+            "type": "array"
+          },
+          "tracks_truncated": {
+            "title": "Tracks Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "index",
+          "name",
+          "start_utc",
+          "end_utc",
+          "end_exclusive",
+          "event_count",
+          "active_days",
+          "total_unique_artists",
+          "total_unique_tracks",
+          "artists_truncated",
+          "tracks_truncated",
+          "artist_signals",
+          "track_signals"
+        ],
+        "title": "TimelinePeriod",
+        "type": "object"
+      },
+      "TimelineReport": {
+        "additionalProperties": false,
+        "description": "Versioned, deterministic anchored timeline with lifecycle labels.",
+        "properties": {
+          "algorithm_version": {
+            "default": "timeline-baseline-v1",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "anchor_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor Utc"
+          },
+          "caveats": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TimelineCaveat"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "context_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Id"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/TimelineCoverage"
+          },
+          "insights": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TimelineInsight"
+            },
+            "title": "Insights",
+            "type": "array"
+          },
+          "lifecycle": {
+            "items": {
+              "$ref": "#/components/schemas/LifecycleSignal"
+            },
+            "title": "Lifecycle",
+            "type": "array"
+          },
+          "lifecycle_rule_version": {
+            "default": "lifecycle-presence-v1",
+            "title": "Lifecycle Rule Version",
+            "type": "string"
+          },
+          "lifecycle_truncated": {
+            "default": false,
+            "title": "Lifecycle Truncated",
+            "type": "boolean"
+          },
+          "period_count": {
+            "minimum": 1.0,
+            "title": "Period Count",
+            "type": "integer"
+          },
+          "period_days": {
+            "minimum": 1.0,
+            "title": "Period Days",
+            "type": "integer"
+          },
+          "periods": {
+            "items": {
+              "$ref": "#/components/schemas/TimelinePeriod"
+            },
+            "title": "Periods",
+            "type": "array"
+          },
+          "schema_version": {
+            "default": "1",
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "anchor_utc",
+          "period_days",
+          "period_count",
+          "coverage",
+          "periods",
+          "lifecycle"
+        ],
+        "title": "TimelineReport",
+        "type": "object"
+      },
+      "TimelineSignal": {
+        "additionalProperties": false,
+        "description": "Traceable evidence summary for an artist or track within one period.",
+        "properties": {
+          "algorithm_version": {
+            "default": "timeline-baseline-v1",
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "distinct_days": {
+            "minimum": 1.0,
+            "title": "Distinct Days",
+            "type": "integer"
+          },
+          "entity_type": {
+            "$ref": "#/components/schemas/SignalEntityType"
+          },
+          "method": {
+            "default": "timeline_evidence_v1",
+            "title": "Method",
+            "type": "string"
+          },
+          "normalized_artist": {
+            "title": "Normalized Artist",
+            "type": "string"
+          },
+          "normalized_track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Track"
+          },
+          "plays": {
+            "minimum": 1.0,
+            "title": "Plays",
+            "type": "integer"
+          },
+          "share": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share",
+            "type": "number"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          }
+        },
+        "required": [
+          "entity_type",
+          "artist",
+          "normalized_artist",
+          "plays",
+          "distinct_days",
+          "share"
+        ],
+        "title": "TimelineSignal",
+        "type": "object"
+      },
+      "UserContext": {
+        "additionalProperties": false,
+        "description": "Persisted explicit context with identity normalization and lifecycle fields.",
+        "properties": {
+          "context_id": {
+            "minimum": 1.0,
+            "title": "Context Id",
+            "type": "integer"
+          },
+          "created_at_utc": {
+            "format": "date-time",
+            "title": "Created At Utc",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "normalized_name": {
+            "minLength": 1,
+            "title": "Normalized Name",
+            "type": "string"
+          },
+          "retracted_at_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retracted At Utc"
+          }
+        },
+        "required": [
+          "name",
+          "context_id",
+          "normalized_name",
+          "created_at_utc"
+        ],
+        "title": "UserContext",
+        "type": "object"
+      },
+      "UserFeedback": {
+        "additionalProperties": false,
+        "description": "Persisted structured feedback with identity normalization and lifecycle fields.",
+        "properties": {
+          "artist": {
+            "minLength": 1,
+            "title": "Artist",
+            "type": "string"
+          },
+          "context_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Id"
+          },
+          "created_at_utc": {
+            "format": "date-time",
+            "title": "Created At Utc",
+            "type": "string"
+          },
+          "feedback_id": {
+            "minimum": 1.0,
+            "title": "Feedback Id",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FeedbackKind"
+          },
+          "normalized_artist": {
+            "minLength": 1,
+            "title": "Normalized Artist",
+            "type": "string"
+          },
+          "normalized_track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Track"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "retracted_at_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retracted At Utc"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/OverrideTarget"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          }
+        },
+        "required": [
+          "target_type",
+          "kind",
+          "artist",
+          "feedback_id",
+          "normalized_artist",
+          "created_at_utc"
+        ],
+        "title": "UserFeedback",
+        "type": "object"
+      },
+      "UserOverride": {
+        "additionalProperties": false,
+        "description": "Persisted explicit correction with identity normalization and lifecycle fields.",
+        "properties": {
+          "artist": {
+            "minLength": 1,
+            "title": "Artist",
+            "type": "string"
+          },
+          "context_id": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Id"
+          },
+          "created_at_utc": {
+            "format": "date-time",
+            "title": "Created At Utc",
+            "type": "string"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/OverrideDirection"
+          },
+          "normalized_artist": {
+            "minLength": 1,
+            "title": "Normalized Artist",
+            "type": "string"
+          },
+          "normalized_track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Track"
+          },
+          "override_id": {
+            "minimum": 1.0,
+            "title": "Override Id",
+            "type": "integer"
+          },
+          "retracted_at_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retracted At Utc"
+          },
+          "scope_end_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope End Utc"
+          },
+          "scope_start_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Start Utc"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/OverrideTarget"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          }
+        },
+        "required": [
+          "target_type",
+          "direction",
+          "artist",
+          "override_id",
+          "normalized_artist",
+          "created_at_utc"
+        ],
+        "title": "UserOverride",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WindowProfile": {
+        "additionalProperties": false,
+        "description": "Profile slice for one time window, anchored to the newest event.\n\nNormal windows include both endpoints. Previous windows are half-open:\n``start_utc <= timestamp < end_utc`` (``end_exclusive=True``).",
+        "properties": {
+          "active_days": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Active Days",
+            "type": "integer"
+          },
+          "artist_signals": {
+            "items": {
+              "$ref": "#/components/schemas/PreferenceSignal"
+            },
+            "title": "Artist Signals",
+            "type": "array"
+          },
+          "artists_truncated": {
+            "title": "Artists Truncated",
+            "type": "boolean"
+          },
+          "diversity": {
+            "$ref": "#/components/schemas/DiversitySummary"
+          },
+          "end_exclusive": {
+            "default": false,
+            "title": "End Exclusive",
+            "type": "boolean"
+          },
+          "end_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Utc"
+          },
+          "event_count": {
+            "minimum": 0.0,
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plays_per_active_day": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plays Per Active Day"
+          },
+          "start_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Utc"
+          },
+          "total_unique_artists": {
+            "minimum": 0.0,
+            "title": "Total Unique Artists",
+            "type": "integer"
+          },
+          "total_unique_tracks": {
+            "minimum": 0.0,
+            "title": "Total Unique Tracks",
+            "type": "integer"
+          },
+          "track_signals": {
+            "items": {
+              "$ref": "#/components/schemas/PreferenceSignal"
+            },
+            "title": "Track Signals",
+            "type": "array"
+          },
+          "tracks_truncated": {
+            "title": "Tracks Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "start_utc",
+          "end_utc",
+          "event_count",
+          "total_unique_artists",
+          "total_unique_tracks",
+          "artists_truncated",
+          "tracks_truncated",
+          "artist_signals",
+          "track_signals"
+        ],
+        "title": "WindowProfile",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "SonicFacet API",
+    "version": "0.4.0.dev0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/contexts": {
+      "get": {
+        "operationId": "list_contexts_api_v1_contexts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "all",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "All",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserContext"
+                  },
+                  "title": "Response List Contexts Api V1 Contexts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Contexts"
+      },
+      "post": {
+        "operationId": "add_context_api_v1_contexts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContextCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserContext"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Context"
+      }
+    },
+    "/api/v1/contexts/{context_id}": {
+      "delete": {
+        "operationId": "delete_context_api_v1_contexts__context_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "context_id",
+            "required": true,
+            "schema": {
+              "title": "Context Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserContext"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Context"
+      }
+    },
+    "/api/v1/discovery/discover": {
+      "post": {
+        "operationId": "discovery_discover_api_v1_discovery_discover_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_discovery_discover_api_v1_discovery_discover_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Discovery Discover Api V1 Discovery Discover Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discovery Discover"
+      }
+    },
+    "/api/v1/discovery/evaluate": {
+      "post": {
+        "operationId": "discovery_evaluate_api_v1_discovery_evaluate_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_discovery_evaluate_api_v1_discovery_evaluate_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discovery Evaluate"
+      }
+    },
+    "/api/v1/discovery/similar": {
+      "post": {
+        "operationId": "discovery_similar_api_v1_discovery_similar_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_discovery_similar_api_v1_discovery_similar_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Discovery Similar Api V1 Discovery Similar Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discovery Similar"
+      }
+    },
+    "/api/v1/export": {
+      "get": {
+        "operationId": "export_store_api_v1_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportBundle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Export Store"
+      }
+    },
+    "/api/v1/feedback": {
+      "get": {
+        "operationId": "list_feedback_api_v1_feedback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "all",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "All",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserFeedback"
+                  },
+                  "title": "Response List Feedback Api V1 Feedback Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Feedback"
+      },
+      "post": {
+        "operationId": "add_feedback_api_v1_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserFeedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Feedback"
+      }
+    },
+    "/api/v1/feedback/{feedback_id}": {
+      "delete": {
+        "operationId": "delete_feedback_api_v1_feedback__feedback_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedback_id",
+            "required": true,
+            "schema": {
+              "title": "Feedback Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserFeedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Feedback"
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Api V1 Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health"
+      }
+    },
+    "/api/v1/imports": {
+      "post": {
+        "operationId": "create_import_api_v1_imports_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_import_api_v1_imports_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Create Import Api V1 Imports Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Import"
+      }
+    },
+    "/api/v1/insights": {
+      "get": {
+        "operationId": "get_insights_api_v1_insights_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "context",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Context"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Insights"
+      }
+    },
+    "/api/v1/metadata/enrich": {
+      "post": {
+        "operationId": "enrich_metadata_api_v1_metadata_enrich_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_enrich_metadata_api_v1_metadata_enrich_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Enrich Metadata Api V1 Metadata Enrich Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enrich Metadata"
+      }
+    },
+    "/api/v1/overrides": {
+      "get": {
+        "operationId": "list_overrides_api_v1_overrides_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "all",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "All",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserOverride"
+                  },
+                  "title": "Response List Overrides Api V1 Overrides Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Overrides"
+      },
+      "post": {
+        "operationId": "add_override_api_v1_overrides_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOverride"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Override"
+      }
+    },
+    "/api/v1/overrides/{override_id}": {
+      "delete": {
+        "operationId": "delete_override_api_v1_overrides__override_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "override_id",
+            "required": true,
+            "schema": {
+              "title": "Override Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOverride"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Override"
+      }
+    },
+    "/api/v1/profile": {
+      "get": {
+        "operationId": "get_profile_api_v1_profile_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "context",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Context"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasteProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Profile"
+      }
+    },
+    "/api/v1/prospective/feedback": {
+      "get": {
+        "operationId": "list_prospective_feedback_api_v1_prospective_feedback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "all",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "All",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProspectiveFeedback"
+                  },
+                  "title": "Response List Prospective Feedback Api V1 Prospective Feedback Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Prospective Feedback"
+      },
+      "post": {
+        "operationId": "add_prospective_feedback_api_v1_prospective_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProspectiveFeedbackCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProspectiveFeedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Prospective Feedback"
+      }
+    },
+    "/api/v1/prospective/feedback/{feedback_id}": {
+      "delete": {
+        "operationId": "delete_prospective_feedback_api_v1_prospective_feedback__feedback_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedback_id",
+            "required": true,
+            "schema": {
+              "title": "Feedback Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProspectiveFeedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Prospective Feedback"
+      }
+    },
+    "/api/v1/prospective/report": {
+      "get": {
+        "operationId": "prospective_report_api_v1_prospective_report_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProspectiveReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Prospective Report"
+      }
+    },
+    "/api/v1/regress": {
+      "post": {
+        "operationId": "regress_profiles_api_v1_regress_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_regress_profiles_api_v1_regress_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRegressionReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Regress Profiles"
+      }
+    },
+    "/api/v1/restore": {
+      "post": {
+        "operationId": "restore_store_api_v1_restore_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_restore_store_api_v1_restore_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestoreReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Store"
+      }
+    },
+    "/api/v1/timeline": {
+      "get": {
+        "operationId": "get_timeline_api_v1_timeline_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "context",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Context"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 90,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "periods",
+            "required": false,
+            "schema": {
+              "default": 8,
+              "title": "Periods",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Timeline"
+      }
+    },
+    "/api/v1/version": {
+      "get": {
+        "operationId": "version_api_v1_version_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Version Api V1 Version Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Version"
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
@@ -311,6 +312,15 @@ def build_parser() -> argparse.ArgumentParser:
     regress_parser.add_argument("--before", type=Path, required=True)
     regress_parser.add_argument("--after", type=Path, required=True)
     regress_parser.add_argument("--json", action="store_true", dest="json_output")
+
+    serve_parser = subparsers.add_parser(
+        "serve",
+        help="run the local REST API (requires the optional api dependencies)",
+    )
+    serve_parser.add_argument("--db", type=Path, default=None)
+    serve_parser.add_argument("--host", default="127.0.0.1")
+    serve_parser.add_argument("--port", type=int, default=8000)
+    serve_parser.add_argument("--allow-non-local", action="store_true")
     return parser
 
 
@@ -372,6 +382,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_prospective(args, parser)
     if args.command == "regress":
         return _run_regress(args)
+    if args.command == "serve":
+        return _run_serve(args)
     return 0
 
 
@@ -1421,6 +1433,44 @@ def _print_profile(snapshot: ProfileSnapshot) -> None:
         if remaining > 0:
             print(f"  ... and {remaining} more signals")
     print(f"limitations: {', '.join(profile.coverage.limitations)}")
+
+
+def _run_serve(args: argparse.Namespace) -> int:
+    loopback_hosts = {"127.0.0.1", "localhost", "::1"}
+    if args.host not in loopback_hosts and not args.allow_non_local:
+        print(
+            "error: refusing non-loopback host without --allow-non-local",
+            file=sys.stderr,
+        )
+        return 2
+    token = os.environ.get("SONICFACET_API_TOKEN") or None
+    if args.host not in loopback_hosts and token is None:
+        print(
+            "error: non-loopback host requires SONICFACET_API_TOKEN",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        import uvicorn
+    except ImportError:
+        print(
+            "error: API dependencies are not installed; use the optional api extra",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        from sonicfacet.api import create_app
+    except ImportError as exc:
+        print(f"error: API dependencies are not available: {exc}", file=sys.stderr)
+        return 1
+    db_path: Path = args.db if args.db is not None else default_database_path()
+    try:
+        app = create_app(db_path, token=token)
+        uvicorn.run(app, host=args.host, port=args.port)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
 
 
 def _print_report(batch_id: int, report: ImportReport) -> None:
