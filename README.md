@@ -16,7 +16,7 @@ SonicFacet is not a streaming service, an audio player, or a personality test. I
 
 ## Project status
 
-**v0.1 developer preview (Understand), in development in the repository.** The implemented scope is a Python Core SDK, a thin `sonicfacet` CLI and documentation for:
+**v0.1.0rc1 developer preview (Understand), in development in the repository.** The implemented scope is a Python Core SDK, a thin `sonicfacet` CLI and documentation for:
 
 - idempotent local imports from canonical JSON, generic CSV and an experimental Last.fm recent-tracks CSV adapter;
 - a deterministic, traceable baseline taste profile (`profile-baseline-v2`) with all-time, 90-day and 1-year windows anchored to the newest event;

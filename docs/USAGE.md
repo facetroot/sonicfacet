@@ -1,6 +1,6 @@
 # Usage guide — v0.1 developer preview
 
-Status: describes the implemented v0.1 (Understand) Core SDK, CLI and storage behavior. The package is not published to PyPI; install from the repository.
+Status: describes the implemented v0.1.0rc1 (Understand) Core SDK, CLI and storage behavior. Install from the repository; see the [release checklist](RELEASE_CHECKLIST.md) for publication status.
 
 All examples use synthetic fixtures. Never commit personal listening history, exports, overrides or database files. Keep private data in ignored local paths such as `.local/` or outside the repository.
 
