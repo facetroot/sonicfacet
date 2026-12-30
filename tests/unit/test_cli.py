@@ -159,6 +159,50 @@ def test_profile_empty_store_succeeds(tmp_path: Path, capsys: pytest.CaptureFixt
     assert payload["profile"]["coverage"]["events_included"] == 0
 
 
+def test_insights_command_json_and_text(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    db_path = tmp_path / "store.db"
+    assert (
+        main(
+            [
+                "import",
+                str(FIXTURES / "synthetic_profile.json"),
+                "--source",
+                "canonical_json",
+                "--db",
+                str(db_path),
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    assert main(["insights", "--db", str(db_path), "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["algorithm_version"] == "insights-baseline-v1"
+    assert [insight["kind"] for insight in payload["insights"]] == [
+        "coverage_summary",
+        "top_artist_share",
+        "top_track_repeat",
+        "recent_activity_comparison",
+    ]
+    assert payload["coverage"]["events_included"] == 5
+
+    assert main(["insights", "--db", str(db_path)]) == 0
+    output = capsys.readouterr().out
+    assert "insights: 4 (insights-baseline-v1)" in output
+    assert "- [coverage_summary] Data coverage" in output
+    assert "evidence:" in output
+    assert "caveats: identity_uncertainty" in output
+
+
+def test_insights_empty_store_succeeds(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["insights", "--db", str(tmp_path / "empty.db"), "--json"])
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["insights"][0]["kind"] == "coverage_summary"
+    assert payload["insights"][0]["caveats"] == ["no_events"]
+
+
 def test_import_invalid_json_returns_exit_3(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

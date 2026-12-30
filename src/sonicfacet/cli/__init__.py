@@ -9,8 +9,9 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from sonicfacet import __version__
-from sonicfacet.analytics import build_profile
+from sonicfacet.analytics import build_insights, build_profile
 from sonicfacet.config import default_database_path
+from sonicfacet.domain.insights import InsightReport
 from sonicfacet.domain.profile import ProfileSnapshot
 from sonicfacet.errors import (
     MigrationError,
@@ -69,6 +70,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     profile_parser.add_argument("--db", type=Path, default=None)
     profile_parser.add_argument("--json", action="store_true", dest="json_output")
+
+    insights_parser = subparsers.add_parser(
+        "insights",
+        help="derive deterministic evidence-based insights from stored events",
+    )
+    insights_parser.add_argument("--db", type=Path, default=None)
+    insights_parser.add_argument("--json", action="store_true", dest="json_output")
     return parser
 
 
@@ -83,6 +91,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_import(args)
     if args.command == "profile":
         return _run_profile(args)
+    if args.command == "insights":
+        return _run_insights(args)
     return 0
 
 
@@ -136,6 +146,43 @@ def _run_profile(args: argparse.Namespace) -> int:
     else:
         _print_profile(snapshot)
     return 0
+
+
+def _run_insights(args: argparse.Namespace) -> int:
+    db_path: Path = args.db if args.db is not None else default_database_path()
+    try:
+        with SqliteStore(db_path) as store:
+            profile = build_profile(store.iter_events())
+        report = build_insights(profile)
+    except ValidationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (MigrationError, StorageError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 4
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    if args.json_output:
+        print(json.dumps(report.model_dump(mode="json"), ensure_ascii=False, indent=2))
+    else:
+        _print_insights(report)
+    return 0
+
+
+def _print_insights(report: InsightReport) -> None:
+    print(f"insights: {len(report.insights)} ({report.algorithm_version})")
+    print(f"events: {report.coverage.events_included}")
+    if report.anchor_utc is not None:
+        print(f"anchor: {report.anchor_utc.isoformat()}")
+    for insight in report.insights:
+        print(f"- [{insight.kind.value}] {insight.title}")
+        print(f"  {insight.description}")
+        print(f"  evidence: {', '.join(insight.evidence_refs)}")
+        if insight.caveats:
+            caveats = ", ".join(caveat.value for caveat in insight.caveats)
+            print(f"  caveats: {caveats}")
 
 
 def _print_profile(snapshot: ProfileSnapshot) -> None:
