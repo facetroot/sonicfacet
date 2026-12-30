@@ -1,6 +1,8 @@
 # Data sources and permitted use
 
-Status: investigation only. No integration is declared supported yet.
+Status: local file adapters are implemented for v0.1: canonical JSON, generic CSV and an experimental Last.fm recent-tracks CSV adapter. No network integration or provider catalog enrichment is implemented; ListenBrainz and the remaining sources stay investigation candidates.
+
+The Last.fm adapter is included for private, authorized personal use only while its terms review remains pending; no personal export is committed to the repository.
 
 Code licensing, provider terms, dataset licensing, model licensing, copyright, privacy, and redistribution are separate concerns. Apache-2.0 does not override third-party terms.
 
@@ -26,7 +28,7 @@ Never fetch protected recordings for analysis. Only use user-provided authorized
 
 ## Last.fm recent-tracks CSV — preliminary format notes
 
-Status: investigation only; no Last.fm integration is supported. These are generic format observations from one authorized private sample, not a license grant. Personal exports stay private and must never be used as public fixtures. Last.fm terms of service review and the data-use gate remain pending.
+Status: experimental local adapter implemented in v0.1 (`lastfm_csv`) behind the adapter port; Last.fm integration is not declared supported. These are format observations from one authorized private sample, not a license grant. Personal exports stay private and must never be used as public fixtures. Last.fm terms of service review and the data-use gate remain pending before any public release or redistribution.
 
 - Columns: 8 — `uts`, `utc_time`, `artist`, `artist_mbid`, `album`, `album_mbid`, `track`, `track_mbid`.
 - `uts` is epoch seconds in UTC; `utc_time` is minute-truncated.

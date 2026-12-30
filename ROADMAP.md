@@ -17,12 +17,12 @@ Taste Match is a later experiment, subject to profile maturity, consent and mini
 ## Foundation backlog
 
 - [ ] Confirm repository identifiers and remaining trademark checks before broad brand investment.
-- [ ] Establish library CLI and schema requirements, not implementation.
-- [ ] Obtain authorized export samples and document source restrictions privately.
-- [ ] Survey coverage, identity resolution and normalization failure modes.
-- [ ] Specify minimum event / profile schema, evidence and confidence semantics.
-- [ ] Define synthetic examples and acceptance/contract test plan.
+- [x] Establish library CLI and schema requirements, not implementation. (ADRs 0002–0004 and the v0.1 plan; stable public contracts remain open.)
+- [x] Obtain authorized export samples and document source restrictions privately. (Private Last.fm sample surveyed; Last.fm terms review pending before public release.)
+- [x] Survey coverage, identity resolution and normalization failure modes. (On the private Last.fm sample; other sources remain open.)
+- [x] Specify minimum event / profile schema, evidence and confidence semantics. (Baseline profile schema `2`, `profile-baseline-v2`; numeric affinity scales remain unapproved.)
+- [x] Define synthetic examples and acceptance/contract test plan. (Synthetic fixtures, examples and tests in the repository.)
 - [ ] Compare baseline profile summaries with a richer representation.
-- [ ] Decide packaging, runtime and persistence through ADR review.
+- [x] Decide packaging, runtime and persistence through ADR review. (ADRs 0003 and 0004.)
 - [ ] Review contribution workflows and private vulnerability reporting.
-- [ ] Approve an implementation plan before starting actual code.
+- [x] Approve an implementation plan before starting actual code. ([v0.1 implementation plan](docs/IMPLEMENTATION_PLAN.md).)

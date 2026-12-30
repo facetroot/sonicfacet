@@ -9,6 +9,16 @@ SonicFacet is in the foundation stage. Contributions to documentation, architect
 5. Document third-party license, attribution and permitted purpose; do not add data or model weights without review.
 6. Follow the code of conduct. Do not report vulnerabilities publicly.
 
-Code style, test commands, runtime support and CI will be specified after tooling choices are approved. Future changes should include appropriate tests and documentation. Contributions are intended to use the repository's Apache-2.0 license; confirm any third-party rights and contribution terms before submitting. No CLA or DCO is assumed at this stage.
+The v0.1 tooling is recorded in [ADR 0003](docs/adr/0003-runtime-packaging-tooling.md): Python 3.12+, `uv`, `ruff`, `mypy` (strict) and `pytest`. Use synthetic fixtures only. Run the checks from the repository root:
+
+```sh
+uv sync --frozen
+uv run ruff format --check .
+uv run ruff check .
+uv run mypy
+uv run pytest
+```
+
+See [docs/USAGE.md](docs/USAGE.md) for behavior and limitations and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for release verification. CI configuration is not yet defined. Contributions are intended to use the repository's Apache-2.0 license; confirm any third-party rights and contribution terms before submitting. No CLA or DCO is assumed at this stage.
 
 Maintainer-led review is the initial proposed governance model. Do not treat a roadmap issue as an implementation commitment.

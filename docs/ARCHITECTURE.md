@@ -1,6 +1,6 @@
 # Architecture
 
-Status: architectural direction approved; implementation decisions remain subject to validation.
+Status: architectural direction approved; v0.1 implements a subset (Python Core SDK, thin CLI, SQLite local store, versioned JSON export). API, catalog enrichment and reference application remain later milestones; see [USAGE.md](USAGE.md) for the implemented surface.
 
 ## Direction
 
@@ -36,6 +36,6 @@ Plugin interfaces should initially be explicit and trusted. Do not execute arbit
 
 Credentials stay outside profile exports and logs. Network access only when required for an authorized integration. No default telemetry. Validate untrusted input, use bounded parsing, isolate adapters and avoid unsafe serialization. Test deterministic behavior, contracts, normalization, migration, import idempotency and export round-trip with synthetic fixtures.
 
-## Decisions still needed
+## Decisions recorded
 
-Python supported versions and packaging, schema validation approach, CLI tooling, storage format, dependency constraints, migration mechanism, and error contracts. Record decisions under ADRs before committing to stable public interfaces.
+Runtime, packaging and tooling are recorded in [ADR 0003](adr/0003-runtime-packaging-tooling.md); validation, storage, migrations and error contracts in [ADR 0004](adr/0004-validation-storage-errors.md). Stable public API contracts and publication/CI workflow remain open.

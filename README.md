@@ -12,15 +12,32 @@ Music taste is more than a list of favorite genres and artists. SonicFacet aims 
 - **Discover:** explore relevant new music through explainable, adjustable recommendations.
 - **Evolve:** distinguish enduring preferences from temporary phases, and learn from corrections over time.
 
-SonicFacet is not a streaming service, an audio player, or a personality test. It aims to work locally, without mandatory cloud services or generative AI.
+SonicFacet is not a streaming service, an audio player, or a personality test. It runs locally, without mandatory cloud services or generative AI.
 
 ## Project status
 
-**Foundation / design stage.** This repository documentation describes intended behavior, not implemented features. There is no published SDK, installation command, API, or supported integration yet.
+**v0.1 developer preview (Understand), in development in the repository.** The implemented scope is a Python Core SDK, a thin `sonicfacet` CLI and documentation for:
 
-The first developer preview will focus on **Music DNA (taste profile) + Music Insights**, delivered as a Python Core SDK, CLI, and documentation. Recommendation and similarity features follow after data and evaluation gates.
+- idempotent local imports from canonical JSON, generic CSV and an experimental Last.fm recent-tracks CSV adapter;
+- a deterministic, traceable baseline taste profile (`profile-baseline-v2`) with all-time, 90-day and 1-year windows anchored to the newest event;
+- evidence-based insights with caveats;
+- explicit user overrides (affinity or exclusion) with soft retraction;
+- versioned private JSON export and idempotent restore.
 
-The long-term architecture is a Python Core, Python API, and TypeScript reference application.
+The package is not published to PyPI yet. Recommendation ranking, Similar to This, the REST API, TypeScript SDK and reference application are later milestones and are not implemented. See [ROADMAP.md](ROADMAP.md) and the [v0.1 implementation plan](docs/IMPLEMENTATION_PLAN.md).
+
+## Quickstart
+
+Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/). From the repository root:
+
+```sh
+uv sync --frozen
+uv run sonicfacet --version
+bash examples/cli_quickstart.sh
+uv run python examples/sdk_quickstart.py
+```
+
+The examples use synthetic fixtures only and write to temporary directories. Full command, adapter, SDK and limitation details are in [docs/USAGE.md](docs/USAGE.md). Release verification steps are in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
 ## Principles
 
@@ -34,14 +51,17 @@ The long-term architecture is a Python Core, Python API, and TypeScript referenc
 
 ## Documentation
 
+- [Usage guide](docs/USAGE.md)
 - [Product discovery](docs/PRODUCT_DISCOVERY.md)
 - [Taste profile specification](docs/TASTE_PROFILE.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data sources and permissions](docs/DATA_SOURCES.md)
 - [Discovery and recommendation strategy](docs/RECOMMENDATION_ENGINE.md)
 - [Evaluation](docs/EVALUATION.md)
+- [v0.1 implementation plan](docs/IMPLEMENTATION_PLAN.md)
 - [Roadmap and release gates](ROADMAP.md)
-- [Architecture decisions](docs/adr/0001-foundation.md)
+- [Release checklist](docs/RELEASE_CHECKLIST.md)
+- [Architecture decisions](docs/adr/0001-foundation.md): [0001](docs/adr/0001-foundation.md), [0002](docs/adr/0002-event-schema.md), [0003](docs/adr/0003-runtime-packaging-tooling.md), [0004](docs/adr/0004-validation-storage-errors.md)
 
 ## Participation
 
@@ -49,4 +69,4 @@ SonicFacet is intended to be developed in public from its foundation. Read [CONT
 
 ## License
 
-The project code is planned for distribution under the [Apache License 2.0](LICENSE). Third-party content, data, model weights, and services remain governed by their own terms and licenses. Do not assume that an openly licensed adapter grants permission to reuse its data.
+The project code is distributed under the [Apache License 2.0](LICENSE). Third-party content, data, model weights, and services remain governed by their own terms and licenses. Do not assume that an openly licensed adapter grants permission to reuse its data.

@@ -1,6 +1,6 @@
 # Evaluation framework
 
-Status: proposed metrics; no benchmarks have been run.
+Status: proposed metrics; no benchmarks have been run. The v0.1 baseline profile and insights are implemented and deterministic; comparing them against simple summaries on consented/synthetic data remains pending.
 
 Validate the profile and insights before the recommendation engine. The pilot starts with one consenting listener; later recruit 10–20 diverse listeners as an exploratory proposal, then community beta. Avoid generalizing personal pilot outcomes.
 
