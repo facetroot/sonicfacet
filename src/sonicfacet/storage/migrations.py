@@ -1,0 +1,59 @@
+"""Forward-only SQL migrations tracked by PRAGMA user_version (ADR 0004).
+
+Each entry maps a target schema version to ordered SQL statements executed in
+one transaction. Never edit an applied migration; add a new version instead.
+"""
+
+from __future__ import annotations
+
+MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
+    (
+        1,
+        (
+            """
+            CREATE TABLE import_batch (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source TEXT NOT NULL,
+                adapter_version TEXT NOT NULL,
+                source_file_hash TEXT NOT NULL,
+                imported_at TEXT NOT NULL,
+                report_json TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE listening_event (
+                idempotency_key TEXT PRIMARY KEY,
+                import_batch_id INTEGER NOT NULL REFERENCES import_batch(id),
+                source TEXT NOT NULL,
+                adapter_version TEXT NOT NULL,
+                source_event_id TEXT,
+                raw_timestamp TEXT NOT NULL,
+                timestamp_utc TEXT NOT NULL,
+                raw_artist TEXT NOT NULL,
+                raw_track TEXT NOT NULL,
+                raw_album TEXT,
+                normalized_artist TEXT NOT NULL,
+                normalized_track TEXT NOT NULL,
+                normalized_album TEXT,
+                artist_mbid TEXT,
+                album_mbid TEXT,
+                track_mbid TEXT,
+                identity_status TEXT NOT NULL,
+                identity_reason TEXT
+            )
+            """,
+            """
+            CREATE INDEX idx_listening_event_timestamp
+                ON listening_event(timestamp_utc)
+            """,
+            """
+            CREATE INDEX idx_listening_event_artist
+                ON listening_event(normalized_artist)
+            """,
+            """
+            CREATE INDEX idx_listening_event_track
+                ON listening_event(normalized_artist, normalized_track)
+            """,
+        ),
+    ),
+)

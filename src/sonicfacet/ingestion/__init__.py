@@ -3,6 +3,7 @@
 from sonicfacet.ingestion.base import RawRecord, RawRowError, SourceAdapter
 from sonicfacet.ingestion.canonical_json import CanonicalJsonAdapter
 from sonicfacet.ingestion.generic_csv import GenericCsvAdapter
+from sonicfacet.ingestion.pipeline import PersistedImport, import_file_to_store
 from sonicfacet.ingestion.service import (
     ImportIssue,
     ImportIssueKind,
@@ -18,8 +19,10 @@ __all__ = [
     "ImportIssueKind",
     "ImportReport",
     "ImportResult",
+    "PersistedImport",
     "RawRecord",
     "RawRowError",
     "SourceAdapter",
     "import_file",
+    "import_file_to_store",
 ]

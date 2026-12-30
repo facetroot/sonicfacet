@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Set as AbstractSet
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -67,8 +68,13 @@ def import_file(
     *,
     max_rows: int = MAX_ROWS,
     max_bytes: int = MAX_INPUT_BYTES,
+    existing_keys: AbstractSet[str] = frozenset(),
 ) -> ImportResult:
-    """Validate and normalize records from a source file without persisting them."""
+    """Validate and normalize records from a source file without persisting them.
+
+    ``existing_keys`` lets a caller supply idempotency keys already present in
+    storage; matching rows are reported as duplicates instead of accepted.
+    """
     try:
         size = path.stat().st_size
     except OSError as exc:
@@ -115,6 +121,18 @@ def import_file(
                 continue
 
             event = event_or_error
+            if event.idempotency_key in existing_keys:
+                duplicates += 1
+                issues.append(
+                    ImportIssue(
+                        kind=ImportIssueKind.DUPLICATE,
+                        row_number=item.row_number,
+                        code="already_imported",
+                        message="event already exists in storage",
+                    )
+                )
+                continue
+
             if event.idempotency_key in seen_keys:
                 duplicates += 1
                 issues.append(
