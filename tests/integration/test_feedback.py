@@ -104,7 +104,7 @@ def test_profile_applies_scoped_exclusion_and_records_overrides(tmp_path: Path) 
         )
         profile = build_profile(_events(), overrides=(override,))  # type: ignore[arg-type]
 
-    assert profile.schema_version == "2"
+    assert profile.schema_version == "3"
     assert profile.coverage.events_included == 4
     assert profile.coverage.excluded_by_override == 1
     assert profile.overrides == (override,)

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from sonicfacet.domain.events import ListeningEvent
 from sonicfacet.domain.feedback import OverrideDraft, UserOverride
+from sonicfacet.domain.metadata import MetadataRecord, MetadataRecordDraft
 
 if TYPE_CHECKING:
     from sonicfacet.ingestion.service import ImportReport
@@ -73,3 +74,16 @@ class OverrideStore(Protocol):
         *,
         retracted_at: datetime | None = None,
     ) -> UserOverride | None: ...
+
+
+class MetadataStore(Protocol):
+    """Port for persisting explicit metadata enrichment records."""
+
+    def insert_metadata_records(
+        self,
+        records: Sequence[MetadataRecordDraft],
+    ) -> tuple[MetadataRecord, ...]: ...
+
+    def list_metadata_records(self) -> tuple[MetadataRecord, ...]: ...
+
+    def count_metadata_records(self) -> int: ...

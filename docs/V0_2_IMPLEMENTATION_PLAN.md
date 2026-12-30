@@ -1,6 +1,6 @@
 # v0.2 Implementation Plan — Discover and richer understanding
 
-- Status: **scope approved by maintainer 2026-12-30.** Implementation starts only after explicit go-ahead for each slice (S10–S17); open questions are resolved before or during S10 without blocking the approved scope.
+- Status: **scope approved by maintainer 2026-12-30; S10–S17 implementation completed in the working tree, awaiting maintainer review and commit approval.** Implementation took the safe local/manual-provider fallback for Workstream B and synthetic/local catalog + evaluation harness for Workstream C; live providers remain gated on terms/license review.
 - Date: 2026-12-30
 - Scope: v0.2 Discover, organized as three workstreams: **A. richer evidence-only profile/insights**, **B. authorized metadata enrichment**, **C. candidate retrieval, similarity, ranking and evaluation**.
 - Related: [ROADMAP.md](../ROADMAP.md), [v0.1 implementation plan](IMPLEMENTATION_PLAN.md), [ARCHITECTURE.md](ARCHITECTURE.md), [TASTE_PROFILE.md](TASTE_PROFILE.md), [DATA_SOURCES.md](DATA_SOURCES.md), [EVALUATION.md](EVALUATION.md), [ADR 0001](adr/0001-foundation.md), [ADR 0002](adr/0002-event-schema.md), [ADR 0003](adr/0003-runtime-packaging-tooling.md), [ADR 0004](adr/0004-validation-storage-errors.md).

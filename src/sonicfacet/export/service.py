@@ -15,10 +15,12 @@ from pydantic import ValidationError as PydanticValidationError
 from sonicfacet import __version__
 from sonicfacet.domain.events import ListeningEvent
 from sonicfacet.domain.feedback import UserOverride
+from sonicfacet.domain.metadata import MetadataRecord
 from sonicfacet.domain.profile import ProfileSnapshot
 from sonicfacet.errors import SourceFormatError
 from sonicfacet.export.models import (
     EXPORT_SCHEMA_VERSION,
+    SUPPORTED_EXPORT_SCHEMA_VERSIONS,
     ExportBundle,
     ExportedEvent,
     ExportedImportBatch,
@@ -40,6 +42,8 @@ class ExportStore(Protocol):
     def list_overrides(self, *, include_retracted: bool = False) -> tuple[UserOverride, ...]: ...
 
     def list_profile_snapshots(self) -> tuple[ProfileSnapshot, ...]: ...
+
+    def list_metadata_records(self) -> tuple[MetadataRecord, ...]: ...
 
     def restore_export(self, bundle: ExportBundle) -> RestoreReport: ...
 
@@ -80,6 +84,7 @@ def build_export(
         )
         for snapshot in store.list_profile_snapshots()
     )
+    metadata_records = store.list_metadata_records()
     return ExportBundle(
         schema_version=EXPORT_SCHEMA_VERSION,
         exported_at_utc=timestamp,
@@ -88,6 +93,7 @@ def build_export(
         events=events,
         overrides=overrides,
         profile_snapshots=snapshots,
+        metadata_records=metadata_records,
     )
 
 
@@ -152,7 +158,11 @@ def restore_from_file(
         raise SourceFormatError(f"export file is not valid JSON: {exc}") from exc
     if not isinstance(raw, dict):
         raise SourceFormatError("export root must be an object")
-    if raw.get("schema_version") != EXPORT_SCHEMA_VERSION:
+    schema_version = raw.get("schema_version")
+    if (
+        not isinstance(schema_version, str)
+        or schema_version not in SUPPORTED_EXPORT_SCHEMA_VERSIONS
+    ):
         raise SourceFormatError("unsupported export schema_version")
 
     try:

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "source": "manual",
+  "license": "CC0-1.0",
+  "retrieved_at": "2026-07-01T12:00:00Z",
+  "provenance_note": "Synthetic metadata fixture authored for tests.",
+  "records": [
+    {
+      "entity_type": "artist",
+      "artist": "Alpha",
+      "genres": ["electronic", "Ambient"],
+      "styles": ["Ambient"]
+    },
+    {
+      "entity_type": "artist",
+      "artist": "Beta",
+      "genres": ["Rock"],
+      "styles": ["indie rock", "Alternative"]
+    },
+    {
+      "entity_type": "track",
+      "artist": "Alpha",
+      "track": "Recent Song",
+      "genres": ["Synthpop"],
+      "styles": ["Dream Pop"],
+      "release_year": 2026,
+      "match_reason": "Synthetic exact name match"
+    },
+    {
+      "entity_type": "track",
+      "artist": "Alpha",
+      "track": "Old Song",
+      "genres": ["Pop"],
+      "release_year": 2001
+    },
+    {
+      "entity_type": "track",
+      "artist": "Alpha",
+      "track": "Recent Song",
+      "genres": ["Noise"],
+      "match_status": "ambiguous",
+      "match_reason": "Synthetic ambiguity example"
+    },
+    {
+      "entity_type": "track",
+      "artist": "Beta",
+      "track": "Anchor Song",
+      "track_mbid": "33333333-3333-4333-8333-333333333333",
+      "genres": ["Ambient"],
+      "styles": ["Post-Rock"],
+      "release_year": 2024
+    }
+  ]
+}

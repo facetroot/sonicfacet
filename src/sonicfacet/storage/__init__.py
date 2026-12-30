@@ -3,6 +3,7 @@
 from sonicfacet.storage.base import (
     EventStore,
     ImportBatchInfo,
+    MetadataStore,
     OverrideStore,
     StoredImportBatch,
 )
@@ -13,6 +14,7 @@ __all__ = [
     "MIGRATIONS",
     "EventStore",
     "ImportBatchInfo",
+    "MetadataStore",
     "OverrideStore",
     "SqliteStore",
     "StoredImportBatch",

@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "source": "synthetic",
+  "license": "CC0-1.0",
+  "candidates": [
+    {
+      "candidate_id": "c-001",
+      "artist": "Alpha",
+      "track": "Recent Song",
+      "album": "Synthetic Album",
+      "genres": ["Pop", "Rock"],
+      "styles": ["Indie"],
+      "release_year": 2024,
+      "popularity": 70
+    },
+    {
+      "candidate_id": "c-002",
+      "artist": "Alpha",
+      "track": "Future Song",
+      "genres": ["Pop"],
+      "styles": ["Dream Pop"],
+      "release_year": 2025,
+      "popularity": 55
+    },
+    {
+      "candidate_id": "c-003",
+      "artist": "Beta",
+      "track": "Anchor Song",
+      "genres": ["Rock"],
+      "styles": ["Indie"],
+      "release_year": 2023,
+      "popularity": 80
+    },
+    {
+      "candidate_id": "c-004",
+      "artist": "Gamma",
+      "track": "New Wave",
+      "genres": ["Electronic", "Pop"],
+      "styles": ["Synth"],
+      "release_year": 2022,
+      "popularity": 90
+    },
+    {
+      "candidate_id": "c-005",
+      "artist": "Gamma",
+      "track": "Slow Drive",
+      "genres": ["Electronic"],
+      "release_year": 2021,
+      "popularity": 40
+    },
+    {
+      "candidate_id": "c-006",
+      "artist": "Delta",
+      "track": "Hidden Field",
+      "genres": [],
+      "styles": [],
+      "release_year": 2020,
+      "popularity": null
+    },
+    {
+      "candidate_id": "c-007",
+      "artist": "Alpha",
+      "track": "Old Demo",
+      "genres": ["Rock"],
+      "release_year": 2019,
+      "popularity": 10
+    },
+    {
+      "candidate_id": "c-008",
+      "artist": "Epsilon",
+      "track": "Echoes",
+      "genres": ["Pop", "Rock"],
+      "styles": ["Indie"],
+      "release_year": 2024,
+      "popularity": 60
+    }
+  ]
+}

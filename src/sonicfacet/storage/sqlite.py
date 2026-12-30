@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
@@ -15,8 +16,15 @@ from sonicfacet.domain.feedback import (
     OverrideTarget,
     UserOverride,
 )
+from sonicfacet.domain.metadata import (
+    MetadataEntityType,
+    MetadataMatchStatus,
+    MetadataRecord,
+    MetadataRecordDraft,
+)
 from sonicfacet.domain.profile import ProfileSnapshot, TasteProfile
 from sonicfacet.errors import MigrationError, StorageError
+from sonicfacet.identity.normalization import normalize_name
 from sonicfacet.ingestion.service import ImportReport
 from sonicfacet.storage.base import ImportBatchInfo, StoredImportBatch
 from sonicfacet.storage.migrations import MIGRATIONS
@@ -442,6 +450,87 @@ class SqliteStore:
             raise StorageError(f"invalid stored override row: {exc}") from exc
         return existing.model_copy(update={"retracted_at_utc": timestamp})
 
+    def insert_metadata_records(
+        self,
+        records: Sequence[MetadataRecordDraft],
+    ) -> tuple[MetadataRecord, ...]:
+        """Insert metadata drafts, skipping exact duplicates atomically."""
+        inserted: list[MetadataRecord] = []
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            existing_keys = _existing_metadata_keys(self._connection)
+            for draft in records:
+                key = _metadata_draft_key(draft)
+                if key in existing_keys:
+                    continue
+                cursor = self._connection.execute(
+                    """
+                    INSERT INTO metadata_record (
+                        entity_type, artist, track, normalized_artist, normalized_track,
+                        artist_mbid, track_mbid, genres_json, styles_json, release_year,
+                        source, license, retrieved_at_utc, provenance_note,
+                        match_status, match_reason
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    _metadata_insert_values(
+                        draft,
+                        normalize_name(draft.artist),
+                        normalize_name(draft.track) if draft.track else None,
+                    ),
+                )
+                metadata_id = cursor.lastrowid
+                if metadata_id is None:
+                    raise StorageError("failed to create metadata record")
+                existing_keys.add(key)
+                inserted.append(
+                    MetadataRecord(
+                        **draft.model_dump(),
+                        metadata_id=int(metadata_id),
+                        normalized_artist=normalize_name(draft.artist),
+                        normalized_track=(
+                            normalize_name(draft.track) if draft.track is not None else None
+                        ),
+                    )
+                )
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot persist metadata records: {exc}") from exc
+        except (StorageError, ValueError, TypeError):
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+        return tuple(inserted)
+
+    def list_metadata_records(self) -> tuple[MetadataRecord, ...]:
+        try:
+            rows = self._connection.execute(
+                """
+                SELECT id, entity_type, artist, track, normalized_artist, normalized_track,
+                       artist_mbid, track_mbid, genres_json, styles_json, release_year,
+                       source, license, retrieved_at_utc, provenance_note,
+                       match_status, match_reason
+                FROM metadata_record
+                ORDER BY id ASC
+                """
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read metadata records: {exc}") from exc
+        try:
+            return tuple(_row_to_metadata_record(row) for row in rows)
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            raise StorageError(f"invalid stored metadata record: {exc}") from exc
+
+    def count_metadata_records(self) -> int:
+        try:
+            row = self._connection.execute(
+                "SELECT COUNT(*) AS total FROM metadata_record"
+            ).fetchone()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot count metadata records: {exc}") from exc
+        return int(row["total"]) if row is not None else 0
+
     def restore_export(self, bundle: ExportBundle) -> RestoreReport:
         """Restore an export bundle atomically and idempotently."""
         from sonicfacet.export.models import RestoreReport
@@ -450,6 +539,7 @@ class SqliteStore:
         events_restored = events_skipped = 0
         overrides_restored = overrides_skipped = 0
         snapshots_restored = snapshots_skipped = 0
+        metadata_restored = metadata_skipped = 0
         try:
             self._connection.execute("BEGIN IMMEDIATE")
 
@@ -614,6 +704,30 @@ class SqliteStore:
                 existing_snapshots.add(snapshot_key)
                 snapshots_restored += 1
 
+            existing_metadata_keys = _existing_metadata_keys(self._connection)
+            for record in bundle.metadata_records:
+                metadata_key = _metadata_record_key(record)
+                if metadata_key in existing_metadata_keys:
+                    metadata_skipped += 1
+                    continue
+                self._connection.execute(
+                    """
+                    INSERT INTO metadata_record (
+                        entity_type, artist, track, normalized_artist, normalized_track,
+                        artist_mbid, track_mbid, genres_json, styles_json, release_year,
+                        source, license, retrieved_at_utc, provenance_note,
+                        match_status, match_reason
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    _metadata_insert_values(
+                        record,
+                        record.normalized_artist,
+                        record.normalized_track,
+                    ),
+                )
+                existing_metadata_keys.add(metadata_key)
+                metadata_restored += 1
+
             self._connection.execute("COMMIT")
         except sqlite3.Error as exc:
             if self._connection.in_transaction:
@@ -637,6 +751,8 @@ class SqliteStore:
             overrides_skipped=overrides_skipped,
             profile_snapshots_restored=snapshots_restored,
             profile_snapshots_skipped=snapshots_skipped,
+            metadata_records_restored=metadata_restored,
+            metadata_records_skipped=metadata_skipped,
         )
 
 
@@ -743,6 +859,112 @@ def _remap_profile_overrides(
             raise StorageError("profile snapshot references an override missing from the export")
         remapped.append(override.model_copy(update={"override_id": mapped_id}))
     return profile.model_copy(update={"overrides": tuple(remapped)})
+
+
+def _metadata_insert_values(
+    record: MetadataRecordDraft | MetadataRecord,
+    normalized_artist: str,
+    normalized_track: str | None,
+) -> tuple[object, ...]:
+    return (
+        record.entity_type.value,
+        record.artist,
+        record.track,
+        normalized_artist,
+        normalized_track,
+        record.artist_mbid,
+        record.track_mbid,
+        json.dumps(list(record.genres), ensure_ascii=False),
+        json.dumps(list(record.styles), ensure_ascii=False),
+        record.release_year,
+        record.source,
+        record.license,
+        _utc_iso(record.retrieved_at_utc),
+        record.provenance_note,
+        record.match_status.value,
+        record.match_reason,
+    )
+
+
+def _metadata_draft_key(draft: MetadataRecordDraft) -> tuple[object, ...]:
+    return (
+        draft.entity_type.value,
+        normalize_name(draft.artist),
+        normalize_name(draft.track) if draft.track is not None else None,
+        draft.artist_mbid,
+        draft.track_mbid,
+        tuple(draft.genres),
+        tuple(draft.styles),
+        draft.release_year,
+        draft.source,
+        draft.license,
+        _utc_iso(draft.retrieved_at_utc),
+        draft.provenance_note,
+        draft.match_status.value,
+        draft.match_reason,
+    )
+
+
+def _metadata_record_key(record: MetadataRecord) -> tuple[object, ...]:
+    return (
+        record.entity_type.value,
+        record.normalized_artist,
+        record.normalized_track,
+        record.artist_mbid,
+        record.track_mbid,
+        tuple(record.genres),
+        tuple(record.styles),
+        record.release_year,
+        record.source,
+        record.license,
+        _utc_iso(record.retrieved_at_utc),
+        record.provenance_note,
+        record.match_status.value,
+        record.match_reason,
+    )
+
+
+def _existing_metadata_keys(connection: sqlite3.Connection) -> set[tuple[object, ...]]:
+    rows = connection.execute(
+        """
+        SELECT id, entity_type, artist, track, normalized_artist, normalized_track,
+               artist_mbid, track_mbid, genres_json, styles_json, release_year,
+               source, license, retrieved_at_utc, provenance_note,
+               match_status, match_reason
+        FROM metadata_record
+        """
+    ).fetchall()
+    keys: set[tuple[object, ...]] = set()
+    for row in rows:
+        record = _row_to_metadata_record(row)
+        keys.add(_metadata_record_key(record))
+    return keys
+
+
+def _row_to_metadata_record(row: sqlite3.Row) -> MetadataRecord:
+    genres = json.loads(str(row["genres_json"]))
+    styles = json.loads(str(row["styles_json"]))
+    if not isinstance(genres, list) or not isinstance(styles, list):
+        raise ValueError("stored metadata values must be lists")
+    return MetadataRecord(
+        metadata_id=int(row["id"]),
+        entity_type=MetadataEntityType(str(row["entity_type"])),
+        artist=str(row["artist"]),
+        track=row["track"],
+        normalized_artist=str(row["normalized_artist"]),
+        normalized_track=row["normalized_track"],
+        artist_mbid=row["artist_mbid"],
+        track_mbid=row["track_mbid"],
+        genres=tuple(str(value) for value in genres),
+        styles=tuple(str(value) for value in styles),
+        release_year=int(row["release_year"]) if row["release_year"] is not None else None,
+        source=str(row["source"]),
+        license=str(row["license"]),
+        retrieved_at_utc=datetime.fromisoformat(str(row["retrieved_at_utc"])),
+        provenance_note=row["provenance_note"],
+        match_status=MetadataMatchStatus(str(row["match_status"])),
+        match_reason=row["match_reason"],
+    )
 
 
 def _row_to_override(row: sqlite3.Row) -> UserOverride:

@@ -144,8 +144,14 @@ def test_profile_command_json_output_and_multiple_snapshots(
     assert main(["profile", "--db", str(db_path), "--json"]) == 0
     first = json.loads(capsys.readouterr().out)
     assert first["snapshot_id"] == 1
-    assert first["profile"]["algorithm_version"] == "profile-baseline-v2"
-    assert [w["name"] for w in first["profile"]["windows"]] == ["all_time", "90d", "1y"]
+    assert first["profile"]["algorithm_version"] == "profile-baseline-v3"
+    assert [w["name"] for w in first["profile"]["windows"]] == [
+        "all_time",
+        "90d",
+        "previous_90d",
+        "1y",
+        "previous_1y",
+    ]
 
     assert main(["profile", "--db", str(db_path), "--json"]) == 0
     second = json.loads(capsys.readouterr().out)
@@ -178,18 +184,22 @@ def test_insights_command_json_and_text(tmp_path: Path, capsys: pytest.CaptureFi
 
     assert main(["insights", "--db", str(db_path), "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["algorithm_version"] == "insights-baseline-v1"
+    assert payload["algorithm_version"] == "insights-baseline-v2"
     assert [insight["kind"] for insight in payload["insights"]] == [
         "coverage_summary",
         "top_artist_share",
         "top_track_repeat",
         "recent_activity_comparison",
+        "repetition_pattern",
+        "diversity_summary",
+        "period_comparison",
+        "artist_recurrence",
     ]
     assert payload["coverage"]["events_included"] == 5
 
     assert main(["insights", "--db", str(db_path)]) == 0
     output = capsys.readouterr().out
-    assert "insights: 4 (insights-baseline-v1)" in output
+    assert "insights: 8 (insights-baseline-v2)" in output
     assert "- [coverage_summary] Data coverage" in output
     assert "evidence:" in output
     assert "caveats: identity_uncertainty" in output
@@ -354,10 +364,11 @@ def test_export_and_restore_cli_roundtrip(
 
     assert main(["export", str(export_path), "--db", str(source_db), "--json"]) == 0
     summary = json.loads(capsys.readouterr().out)
-    assert summary["schema_version"] == "1"
+    assert summary["schema_version"] == "2"
     assert summary["events"] == 5
     assert summary["overrides"] == 1
     assert summary["profile_snapshots"] == 1
+    assert summary["metadata_records"] == 0
 
     assert main(["restore", str(export_path), "--db", str(target_db), "--json"]) == 0
     report = json.loads(capsys.readouterr().out)
@@ -369,6 +380,128 @@ def test_export_and_restore_cli_roundtrip(
     output = capsys.readouterr().out
     assert "events: restored=0, skipped=5" in output
     assert "profile_snapshots: restored=0, skipped=1" in output
+    assert "metadata_records: restored=0, skipped=0" in output
+
+
+def test_enrich_discover_similar_and_evaluate_cli(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db_path = tmp_path / "store.db"
+    assert (
+        main(
+            [
+                "import",
+                str(FIXTURES / "synthetic_profile.json"),
+                "--source",
+                "canonical_json",
+                "--db",
+                str(db_path),
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    enrich_args = [
+        "enrich",
+        str(FIXTURES / "synthetic_metadata.json"),
+        "--source",
+        "manual_json",
+        "--db",
+        str(db_path),
+        "--json",
+    ]
+    assert main(enrich_args) == 0
+    first = json.loads(capsys.readouterr().out)
+    assert first["accepted"] == 6
+    assert first["rejected"] == 0
+    assert first["duplicates"] == 0
+
+    assert main(enrich_args) == 0
+    second = json.loads(capsys.readouterr().out)
+    assert second["accepted"] == 0
+    assert second["duplicates"] == 6
+
+    assert main(["profile", "--db", str(db_path), "--json"]) == 0
+    profile = json.loads(capsys.readouterr().out)["profile"]
+    assert profile["metadata_coverage"]["records_total"] == 6
+    assert profile["metadata_coverage"]["events_with_metadata"] > 0
+    assert profile["metadata_signals"]
+
+    catalog = str(FIXTURES / "synthetic_catalog.json")
+    assert main(["discover", catalog, "--limit", "3", "--db", str(db_path), "--json"]) == 0
+    discovery = json.loads(capsys.readouterr().out)
+    assert discovery["mode"] == "discover"
+    assert discovery["algorithm_version"] == "discovery-baseline-v1"
+    assert discovery["catalog_source"] == "synthetic"
+    assert discovery["catalog_license"] == "CC0-1.0"
+    assert len(discovery["recommendations"]) == 3
+    assert discovery["recommendations"][0]["candidate"]["candidate_id"] == "c-001"
+
+    assert (
+        main(
+            [
+                "similar",
+                catalog,
+                "--artist",
+                "Alpha",
+                "--track",
+                "Recent Song",
+                "--db",
+                str(db_path),
+                "--json",
+            ]
+        )
+        == 0
+    )
+    similar = json.loads(capsys.readouterr().out)
+    assert similar["mode"] == "similar"
+    assert similar["algorithm_version"] == "similarity-baseline-v1"
+    assert all(rec["candidate"]["candidate_id"] != "c-001" for rec in similar["recommendations"])
+    assert "similarity_no_genres" not in similar["caveats"]
+
+    assert (
+        main(
+            [
+                "evaluate",
+                catalog,
+                "--labels",
+                str(FIXTURES / "synthetic_evaluation_labels.json"),
+                "--k",
+                "3",
+                "--db",
+                str(db_path),
+                "--json",
+            ]
+        )
+        == 0
+    )
+    evaluation = json.loads(capsys.readouterr().out)
+    assert evaluation["k"] == 3
+    assert evaluation["relevant_count"] == 3
+    assert evaluation["proposed_algorithm_version"] == "discovery-baseline-v1"
+    assert evaluation["baseline_algorithm_version"] == "popularity-baseline-v1"
+    assert evaluation["proposed"]["precision_at_k"] >= 0
+    assert evaluation["popularity_baseline"]["precision_at_k"] >= 0
+
+
+def test_enrich_cli_invalid_file_returns_exit_3(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bad = tmp_path / "bad_metadata.json"
+    bad.write_text("{not json", encoding="utf-8")
+    code = main(
+        [
+            "enrich",
+            str(bad),
+            "--source",
+            "manual_json",
+            "--db",
+            str(tmp_path / "store.db"),
+        ]
+    )
+    assert code == 3
+    assert "error:" in capsys.readouterr().err
 
 
 def test_restore_cli_invalid_file_returns_exit_3(

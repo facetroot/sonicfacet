@@ -97,4 +97,34 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        4,
+        (
+            """
+            CREATE TABLE metadata_record (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                entity_type TEXT NOT NULL,
+                artist TEXT NOT NULL,
+                track TEXT,
+                normalized_artist TEXT NOT NULL,
+                normalized_track TEXT,
+                artist_mbid TEXT,
+                track_mbid TEXT,
+                genres_json TEXT NOT NULL,
+                styles_json TEXT NOT NULL,
+                release_year INTEGER,
+                source TEXT NOT NULL,
+                license TEXT NOT NULL,
+                retrieved_at_utc TEXT NOT NULL,
+                provenance_note TEXT,
+                match_status TEXT NOT NULL,
+                match_reason TEXT
+            )
+            """,
+            """
+            CREATE INDEX idx_metadata_record_artist
+                ON metadata_record(normalized_artist, normalized_track)
+            """,
+        ),
+    ),
 )

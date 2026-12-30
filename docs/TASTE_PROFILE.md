@@ -1,6 +1,6 @@
 # Taste profile specification — conceptual draft
 
-Status: conceptual specification; the v0.1 deterministic baseline is implemented as profile schema `2` / `profile-baseline-v2` (see [USAGE.md](USAGE.md)). Stable public contracts and richer dimensions remain open. The profile is sometimes called Music DNA descriptively; SonicFacet is the project name.
+Status: conceptual specification; the v0.2 deterministic baseline is implemented as profile schema `3` / `profile-baseline-v3` with evidence-only windows, diversity, recurrence and optional provenance-carrying metadata signals (see [USAGE.md](USAGE.md)). Stable public contracts and richer learned/contextual dimensions remain open. The profile is sometimes called Music DNA descriptively; SonicFacet is the project name.
 
 ## Domain semantics
 

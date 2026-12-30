@@ -1,6 +1,6 @@
-# v0.1 release checklist
+# Release checklist (v0.1 and v0.2)
 
-Status: working checklist for the v0.1 developer preview. A checked item must be verified on the exact revision being released; do not publish, tag, register a package name or push release artifacts without explicit maintainer approval.
+Status: working checklist for developer previews. A checked item must be verified on the exact revision being released; do not publish, tag, register a package name or push release artifacts without explicit maintainer approval. For v0.2, additionally verify the metadata provenance/catalog license gates and discovery/evaluation limitations described in [ADR 0006](adr/0006-metadata-enrichment.md) and [ADR 0007](adr/0007-discovery-evaluation.md).
 
 ## Scope and acceptance
 
@@ -23,8 +23,9 @@ uv run python examples/sdk_quickstart.py
 
 - [ ] `uv sync --frozen` succeeds without modifying `uv.lock`.
 - [ ] `sonicfacet --version` reports the intended version.
-- [ ] Both synthetic examples run and print import, profile, insight, export/restore results.
+- [ ] Synthetic examples run: v0.1 import/profile/insight/export/restore and v0.2 enrich/profile/insights/discover/similar/evaluate.
 - [ ] Default database path and `--db` override behave as documented.
+- [ ] v0.2 metadata provider is local/opt-in only and no unreviewed live provider or catalog is enabled.
 
 ## Quality gates
 
@@ -37,14 +38,15 @@ uv run pytest
 
 - [ ] Format, lint and strict type checks pass.
 - [ ] Full test suite passes; count reported honestly.
-- [ ] Tests cover import validation/idempotency, identity ambiguity, profile determinism, insights evidence/caveats, override semantics, migrations, export/restore round-trip and CLI exit codes.
+- [ ] Tests cover import validation/idempotency, identity ambiguity, profile determinism and richer windows/diversity/recurrence, insights evidence/caveats, metadata provenance/fail-closed matching, discovery/similarity/exclusions/evaluation, override semantics, migrations, export/restore (including metadata and legacy schema) and CLI exit codes.
 - [ ] Round-trip test with private data (if performed) stays outside tracked files and is reported separately.
 
 ## Privacy and security review
 
 - [ ] `git status` and `git ls-files` show no `.local/`, `.env*`, `*.db`, private exports, personal histories or credentials.
-- [ ] Examples, tests and docs use synthetic fixtures only.
+- [ ] Examples, tests and docs use synthetic fixtures only; candidate catalogs and metadata fixtures carry explicit synthetic source/license provenance.
 - [ ] Export files are created with owner-only permissions (`0600`); error messages and reports contain no secrets or raw personal payloads.
+- [ ] Metadata/catalog permission gates are accurate: `manual_json` and local catalogs only; MusicBrainz/Last.fm/live catalog integrations remain unimplemented or unenabled pending review.
 - [ ] No network calls, telemetry, external AI, GPU or paid service are required.
 - [ ] License headers/metadata, `LICENSE`, third-party dependency licenses and source terms (especially Last.fm) are reviewed before publication.
 

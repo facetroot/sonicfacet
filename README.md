@@ -16,15 +16,17 @@ SonicFacet is not a streaming service, an audio player, or a personality test. I
 
 ## Project status
 
-**v0.1.0rc1 developer preview (Understand), in development in the repository.** The implemented scope is a Python Core SDK, a thin `sonicfacet` CLI and documentation for:
+**v0.2.0.dev0 in development in the repository** (v0.1.0rc1 is the earlier release candidate pending publication). The implemented scope is a Python Core SDK, a thin `sonicfacet` CLI and documentation for:
 
 - idempotent local imports from canonical JSON, generic CSV and an experimental Last.fm recent-tracks CSV adapter;
-- a deterministic, traceable baseline taste profile (`profile-baseline-v2`) with all-time, 90-day and 1-year windows anchored to the newest event;
-- evidence-based insights with caveats;
+- a deterministic, traceable baseline taste profile (`profile-baseline-v3`) with all-time, 90-day, 1-year and previous-period windows anchored to the newest event, diversity and recurrence summaries;
+- evidence-based insights with caveats (`insights-baseline-v2`);
+- local opt-in metadata enrichment (`manual_json`) with explicit source, license/terms provenance and fail-closed matching;
+- explainable discovery/similarity baselines over local permitted candidate catalogs and an offline evaluation harness against a popularity baseline;
 - explicit user overrides (affinity or exclusion) with soft retraction;
-- versioned private JSON export and idempotent restore.
+- versioned private JSON export (schema `2`, backward-compatible restore for schema `1`) and idempotent restore.
 
-The package is not published to PyPI yet. Recommendation ranking, Similar to This, the REST API, TypeScript SDK and reference application are later milestones and are not implemented. See [ROADMAP.md](ROADMAP.md) and the [v0.1 implementation plan](docs/IMPLEMENTATION_PLAN.md).
+The package is not published to PyPI yet. Recommendations remain transparent baselines without live catalog integration or captured feedback; live metadata/catalog providers require terms/license review. The REST API, TypeScript SDK and reference application are later milestones. See [ROADMAP.md](ROADMAP.md), the [v0.1 plan](docs/IMPLEMENTATION_PLAN.md) and the [v0.2 plan](docs/V0_2_IMPLEMENTATION_PLAN.md).
 
 ## Quickstart
 
@@ -35,9 +37,10 @@ uv sync --frozen
 uv run sonicfacet --version
 bash examples/cli_quickstart.sh
 uv run python examples/sdk_quickstart.py
+bash examples/v0_2_quickstart.sh
 ```
 
-The examples use synthetic fixtures only and write to temporary directories. Full command, adapter, SDK and limitation details are in [docs/USAGE.md](docs/USAGE.md). Release verification steps are in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+The examples use synthetic fixtures only and write to temporary directories. Full command, adapter, metadata, discovery, evaluation, SDK and limitation details are in [docs/USAGE.md](docs/USAGE.md). Release verification steps are in [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
 ## Principles
 
@@ -59,9 +62,10 @@ The examples use synthetic fixtures only and write to temporary directories. Ful
 - [Discovery and recommendation strategy](docs/RECOMMENDATION_ENGINE.md)
 - [Evaluation](docs/EVALUATION.md)
 - [v0.1 implementation plan](docs/IMPLEMENTATION_PLAN.md)
+- [v0.2 implementation plan](docs/V0_2_IMPLEMENTATION_PLAN.md)
 - [Roadmap and release gates](ROADMAP.md)
 - [Release checklist](docs/RELEASE_CHECKLIST.md)
-- [Architecture decisions](docs/adr/0001-foundation.md): [0001](docs/adr/0001-foundation.md), [0002](docs/adr/0002-event-schema.md), [0003](docs/adr/0003-runtime-packaging-tooling.md), [0004](docs/adr/0004-validation-storage-errors.md)
+- Architecture decisions: [0001](docs/adr/0001-foundation.md), [0002](docs/adr/0002-event-schema.md), [0003](docs/adr/0003-runtime-packaging-tooling.md), [0004](docs/adr/0004-validation-storage-errors.md), [0005](docs/adr/0005-v0.2-analysis.md), [0006](docs/adr/0006-metadata-enrichment.md), [0007](docs/adr/0007-discovery-evaluation.md)
 
 ## Participation
 

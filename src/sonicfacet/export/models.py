@@ -1,4 +1,4 @@
-"""Versioned private export bundle models (schema version 1)."""
+"""Versioned private export bundle models (schema version 2)."""
 
 from __future__ import annotations
 
@@ -8,10 +8,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from sonicfacet.domain.events import ListeningEvent
 from sonicfacet.domain.feedback import UserOverride
+from sonicfacet.domain.metadata import MetadataRecord
 from sonicfacet.domain.profile import TasteProfile
 from sonicfacet.ingestion.service import ImportReport
 
-EXPORT_SCHEMA_VERSION = "1"
+EXPORT_SCHEMA_VERSION = "2"
+SUPPORTED_EXPORT_SCHEMA_VERSIONS = frozenset({"1", "2"})
 
 
 def _require_aware_utc(value: datetime) -> datetime:
@@ -74,6 +76,7 @@ class ExportBundle(BaseModel):
     events: tuple[ExportedEvent, ...]
     overrides: tuple[UserOverride, ...]
     profile_snapshots: tuple[ExportedProfileSnapshot, ...]
+    metadata_records: tuple[MetadataRecord, ...] = ()
 
     @field_validator("exported_at_utc")
     @classmethod
@@ -94,3 +97,5 @@ class RestoreReport(BaseModel):
     overrides_skipped: int = Field(ge=0)
     profile_snapshots_restored: int = Field(ge=0)
     profile_snapshots_skipped: int = Field(ge=0)
+    metadata_records_restored: int = Field(default=0, ge=0)
+    metadata_records_skipped: int = Field(default=0, ge=0)

@@ -1,8 +1,10 @@
 # Data sources and permitted use
 
-Status: local file adapters are implemented for v0.1: canonical JSON, generic CSV and an experimental Last.fm recent-tracks CSV adapter. No network integration or provider catalog enrichment is implemented; ListenBrainz and the remaining sources stay investigation candidates.
+Status: local file adapters are implemented for listening history (canonical JSON, generic CSV and an experimental Last.fm recent-tracks CSV adapter) and for v0.2 local metadata enrichment (`manual_json`, explicit user-supplied declarations with source and license/terms reference). No network integration, provider catalog enrichment or live discovery catalog is implemented; ListenBrainz, MusicBrainz and the remaining sources stay investigation candidates until reviewed.
 
 The Last.fm adapter is included for private, authorized personal use only while its terms review remains pending; no personal export is committed to the repository.
+
+v0.2 discovery reads a local candidate catalog file carrying catalog-level `source` and `license` fields. Synthetic/local catalogs are for contracts, examples and offline evaluation only; a live catalog requires a separate license and field-provenance review before use. No relevance labels may be inferred from listens or committed as personal data.
 
 Code licensing, provider terms, dataset licensing, model licensing, copyright, privacy, and redistribution are separate concerns. Apache-2.0 does not override third-party terms.
 
@@ -38,6 +40,12 @@ Status: experimental local adapter implemented in v0.1 (`lastfm_csv`) behind the
 - MBID fields are optional and may be empty or missing. A given artist + track may carry multiple distinct track MBIDs.
 - Artist names show case and spacing variants.
 - No duration, source, timezone, or export metadata columns are present.
+
+## v0.2 metadata and catalog gates
+
+- **Manual metadata (`manual_json`)**: explicit user-provided file; every record inherits root `source`, `license`/terms reference, `retrieved_at` and optional provenance note. Stored locally, included in private export/restore, matched fail-closed; no network. Users are responsible for having the right to use any file they supply.
+- **Live metadata providers**: disabled until the exact fields, permissions, attribution, retention and redistribution conditions are recorded in this document (for example MusicBrainz or Last.fm tags/similar artists; Last.fm terms review remains pending).
+- **Candidate catalogs**: local versioned JSON with catalog-level source/license; synthetic fixtures do not imply permission to use any real catalog. Candidate audio is never fetched.
 
 ## Primary references (reviewed during discovery, 2026-12-29)
 

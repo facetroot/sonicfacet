@@ -13,8 +13,8 @@ from pydantic import BaseModel, ConfigDict
 
 from sonicfacet.domain.profile import ProfileCoverage
 
-INSIGHTS_SCHEMA_VERSION = "1"
-INSIGHTS_ALGORITHM_VERSION = "insights-baseline-v1"
+INSIGHTS_SCHEMA_VERSION = "2"
+INSIGHTS_ALGORITHM_VERSION = "insights-baseline-v2"
 
 
 class InsightKind(StrEnum):
@@ -22,6 +22,10 @@ class InsightKind(StrEnum):
     TOP_ARTIST_SHARE = "top_artist_share"
     TOP_TRACK_REPEAT = "top_track_repeat"
     RECENT_ACTIVITY_COMPARISON = "recent_activity_comparison"
+    PERIOD_COMPARISON = "period_comparison"
+    ARTIST_RECURRENCE = "artist_recurrence"
+    DIVERSITY_SUMMARY = "diversity_summary"
+    REPETITION_PATTERN = "repetition_pattern"
 
 
 class InsightCaveat(StrEnum):
@@ -31,6 +35,10 @@ class InsightCaveat(StrEnum):
     IDENTITY_UNCERTAINTY = "identity_uncertainty"
     ALL_TIME_TOP_NOT_IN_RECENT_TOP = "all_time_top_not_in_recent_top"
     RECENT_TOP_SIGNALS_TRUNCATED = "recent_top_signals_truncated"
+    PREVIOUS_WINDOW_EMPTY = "previous_window_empty"
+    PREVIOUS_WINDOW_SPARSE = "previous_window_sparse"
+    NO_RECURRING_ARTISTS = "no_recurring_artists"
+    NO_DIVERSITY_SIGNAL = "no_diversity_signal"
 
 
 class Insight(BaseModel):

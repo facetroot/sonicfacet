@@ -2,6 +2,7 @@
 
 from sonicfacet.export.models import (
     EXPORT_SCHEMA_VERSION,
+    SUPPORTED_EXPORT_SCHEMA_VERSIONS,
     ExportBundle,
     ExportedEvent,
     ExportedImportBatch,
@@ -19,6 +20,7 @@ from sonicfacet.export.service import (
 __all__ = [
     "EXPORT_SCHEMA_VERSION",
     "MAX_EXPORT_BYTES",
+    "SUPPORTED_EXPORT_SCHEMA_VERSIONS",
     "ExportBundle",
     "ExportStore",
     "ExportedEvent",

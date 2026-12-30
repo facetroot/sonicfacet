@@ -1,6 +1,6 @@
 # Architecture
 
-Status: architectural direction approved; v0.1 implements a subset (Python Core SDK, thin CLI, SQLite local store, versioned JSON export). API, catalog enrichment and reference application remain later milestones; see [USAGE.md](USAGE.md) for the implemented surface.
+Status: architectural direction approved; v0.2 in development adds evidence-only richer profile/insights, opt-in local metadata enrichment with provenance, and transparent local-catalog discovery/similarity/evaluation baselines on top of the v0.1 Core SDK, CLI, SQLite store and versioned JSON export. Network providers, REST API, TypeScript SDK and reference application remain later milestones; see [USAGE.md](USAGE.md) for the implemented surface.
 
 ## Direction
 

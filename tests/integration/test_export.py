@@ -13,6 +13,7 @@ from sonicfacet.ingestion import (
     GenericCsvAdapter,
     import_file_to_store,
 )
+from sonicfacet.metadata import load_manual_metadata_file
 from sonicfacet.storage import SqliteStore
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
@@ -55,7 +56,13 @@ def _prepare_source(db_path: Path) -> None:
             created_at=datetime(2026, 7, 1, 11, 0, tzinfo=UTC),
         )
         store.retract_override(affinity.override_id, retracted_at=datetime(2026, 7, 2, tzinfo=UTC))
-        profile = build_profile(store.iter_events(), overrides=store.list_overrides())
+        metadata = load_manual_metadata_file(FIXTURES / "synthetic_metadata.json")
+        store.insert_metadata_records(metadata.records)
+        profile = build_profile(
+            store.iter_events(),
+            overrides=store.list_overrides(),
+            metadata_records=store.list_metadata_records(),
+        )
         store.save_profile_snapshot(profile, created_at=CREATED_AT)
 
 
@@ -65,13 +72,14 @@ def test_export_bundle_contents(tmp_path: Path) -> None:
     with SqliteStore(db_path) as store:
         bundle = build_export(store, exported_at=EXPORTED_AT, application_version="0.1.0.dev0")
 
-    assert bundle.schema_version == "1"
+    assert bundle.schema_version == "2"
     assert bundle.exported_at_utc == EXPORTED_AT
     assert bundle.application_version == "0.1.0.dev0"
     assert len(bundle.import_batches) == 2
     assert len(bundle.events) == 7
     assert len(bundle.overrides) == 2
     assert len(bundle.profile_snapshots) == 1
+    assert len(bundle.metadata_records) == 6
     assert sum(1 for override in bundle.overrides if override.retracted_at_utc is not None) == 1
     assert bundle.events[0].import_batch_id in {
         batch.source_batch_id for batch in bundle.import_batches
@@ -99,6 +107,8 @@ def test_export_file_roundtrip_and_idempotent_restore(tmp_path: Path) -> None:
             "overrides_skipped": 0,
             "profile_snapshots_restored": 1,
             "profile_snapshots_skipped": 0,
+            "metadata_records_restored": 6,
+            "metadata_records_skipped": 0,
         }
         assert list(target.iter_events()) == list(source.iter_events())
         assert target.list_import_batches() == source.list_import_batches()
@@ -106,9 +116,16 @@ def test_export_file_roundtrip_and_idempotent_restore(tmp_path: Path) -> None:
             include_retracted=True
         )
         assert target.list_profile_snapshots() == source.list_profile_snapshots()
+        assert target.list_metadata_records() == source.list_metadata_records()
         assert build_profile(
-            target.iter_events(), overrides=target.list_overrides()
-        ) == build_profile(source.iter_events(), overrides=source.list_overrides())
+            target.iter_events(),
+            overrides=target.list_overrides(),
+            metadata_records=target.list_metadata_records(),
+        ) == build_profile(
+            source.iter_events(),
+            overrides=source.list_overrides(),
+            metadata_records=source.list_metadata_records(),
+        )
 
         second = restore_from_file(target, export_path)
         assert second.model_dump() == {
@@ -120,9 +137,12 @@ def test_export_file_roundtrip_and_idempotent_restore(tmp_path: Path) -> None:
             "overrides_skipped": 2,
             "profile_snapshots_restored": 0,
             "profile_snapshots_skipped": 1,
+            "metadata_records_restored": 0,
+            "metadata_records_skipped": 6,
         }
         assert target.count_events() == 7
         assert target.count_profile_snapshots() == 1
+        assert target.count_metadata_records() == 6
 
 
 def test_restore_into_non_empty_store_remaps_ids(tmp_path: Path) -> None:
@@ -170,6 +190,8 @@ def test_restore_into_non_empty_store_remaps_ids(tmp_path: Path) -> None:
         assert len(snapshot_overrides) == 1
         assert snapshot_overrides[0].override_id == restored_exclusion.override_id
 
+        assert report.metadata_records_restored == 6
+        assert report.metadata_records_skipped == 0
         second = restore_from_file(target, export_path)
         assert second.events_restored == 0
         assert second.events_skipped == 7
@@ -177,6 +199,8 @@ def test_restore_into_non_empty_store_remaps_ids(tmp_path: Path) -> None:
         assert second.overrides_skipped == 2
         assert second.profile_snapshots_restored == 0
         assert second.profile_snapshots_skipped == 1
+        assert second.metadata_records_restored == 0
+        assert second.metadata_records_skipped == 6
 
 
 def test_restore_rejects_invalid_export_files(tmp_path: Path) -> None:
@@ -202,3 +226,27 @@ def test_restore_rejects_invalid_export_files(tmp_path: Path) -> None:
 
         assert store.count_events() == 0
         assert store.count_import_batches() == 0
+
+
+def test_restore_accepts_legacy_schema_v1_export(tmp_path: Path) -> None:
+    export_path = tmp_path / "legacy.json"
+    export_path.write_text(
+        '{"schema_version": "1", "exported_at_utc": "2026-07-10T12:00:00Z", '
+        '"application_version": "0.1.0rc1", "import_batches": [], "events": [], '
+        '"overrides": [], "profile_snapshots": []}',
+        encoding="utf-8",
+    )
+    with SqliteStore(tmp_path / "store.db") as store:
+        report = restore_from_file(store, export_path)
+        assert report.model_dump() == {
+            "import_batches_restored": 0,
+            "import_batches_skipped": 0,
+            "events_restored": 0,
+            "events_skipped": 0,
+            "overrides_restored": 0,
+            "overrides_skipped": 0,
+            "profile_snapshots_restored": 0,
+            "profile_snapshots_skipped": 0,
+            "metadata_records_restored": 0,
+            "metadata_records_skipped": 0,
+        }
