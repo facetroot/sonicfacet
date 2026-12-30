@@ -17,16 +17,17 @@ FIXTURES = Path(__file__).parent.parent / "fixtures"
 def test_migration_creates_schema(tmp_path: Path) -> None:
     db_path = tmp_path / "nested" / "store.db"
     with SqliteStore(db_path) as store:
-        assert store.schema_version() == 1
+        assert store.schema_version() == 2
         assert store.count_events() == 0
         assert store.count_import_batches() == 0
+        assert store.count_profile_snapshots() == 0
 
 
 def test_migrate_is_idempotent(tmp_path: Path) -> None:
     connection = connect(tmp_path / "store.db")
     try:
-        assert migrate(connection) == 1
-        assert migrate(connection) == 1
+        assert migrate(connection) == 2
+        assert migrate(connection) == 2
     finally:
         connection.close()
 

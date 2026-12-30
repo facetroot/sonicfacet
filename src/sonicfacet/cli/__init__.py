@@ -9,7 +9,9 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from sonicfacet import __version__
+from sonicfacet.analytics import build_profile
 from sonicfacet.config import default_database_path
+from sonicfacet.domain.profile import ProfileSnapshot
 from sonicfacet.errors import (
     MigrationError,
     SourceFormatError,
@@ -32,6 +34,7 @@ SOURCE_ADAPTERS: dict[str, Callable[[], SourceAdapter]] = {
     "lastfm_csv": LastfmCsvAdapter,
 }
 MAX_DISPLAYED_ISSUES = 20
+MAX_DISPLAYED_SIGNALS = 10
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -59,6 +62,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     import_parser.add_argument("--db", type=Path, default=None)
     import_parser.add_argument("--json", action="store_true", dest="json_output")
+
+    profile_parser = subparsers.add_parser(
+        "profile",
+        help="derive and persist the current baseline taste profile",
+    )
+    profile_parser.add_argument("--db", type=Path, default=None)
+    profile_parser.add_argument("--json", action="store_true", dest="json_output")
     return parser
 
 
@@ -71,6 +81,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "import":
         return _run_import(args)
+    if args.command == "profile":
+        return _run_profile(args)
     return 0
 
 
@@ -101,6 +113,68 @@ def _run_import(args: argparse.Namespace) -> int:
     else:
         _print_report(persisted.batch_id, report)
     return 0
+
+
+def _run_profile(args: argparse.Namespace) -> int:
+    db_path: Path = args.db if args.db is not None else default_database_path()
+    try:
+        with SqliteStore(db_path) as store:
+            profile = build_profile(store.iter_events())
+            snapshot = store.save_profile_snapshot(profile)
+    except ValidationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (MigrationError, StorageError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 4
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    if args.json_output:
+        print(json.dumps(snapshot.model_dump(mode="json"), ensure_ascii=False, indent=2))
+    else:
+        _print_profile(snapshot)
+    return 0
+
+
+def _print_profile(snapshot: ProfileSnapshot) -> None:
+    profile = snapshot.profile
+    print(f"snapshot: {snapshot.snapshot_id} ({profile.algorithm_version})")
+    print(f"events: {profile.coverage.events_included}")
+    if profile.anchor_utc is not None:
+        print(f"anchor: {profile.anchor_utc.isoformat()}")
+    counts = ", ".join(
+        f"{status}={count}" for status, count in profile.coverage.identity_status_counts.items()
+    )
+    print(f"identity: {counts}")
+    coverage = ", ".join(
+        f"{name}={count}" for name, count in profile.coverage.mbid_coverage.items()
+    )
+    print(f"mbid coverage: {coverage}")
+    for window in profile.windows:
+        print(
+            f"window {window.name}: events={window.event_count}, "
+            f"artists={window.total_unique_artists}, tracks={window.total_unique_tracks}"
+        )
+        for signal in window.artist_signals[:MAX_DISPLAYED_SIGNALS]:
+            evidence = signal.evidence
+            print(
+                f"  artist: {signal.artist} plays={evidence.plays} "
+                f"days={evidence.distinct_days} last={evidence.last_played_utc.isoformat()}"
+            )
+        for signal in window.track_signals[:MAX_DISPLAYED_SIGNALS]:
+            evidence = signal.evidence
+            print(
+                f"  track: {signal.artist} - {signal.track} plays={evidence.plays} "
+                f"days={evidence.distinct_days} last={evidence.last_played_utc.isoformat()}"
+            )
+        remaining = max(len(window.artist_signals) - MAX_DISPLAYED_SIGNALS, 0) + max(
+            len(window.track_signals) - MAX_DISPLAYED_SIGNALS, 0
+        )
+        if remaining > 0:
+            print(f"  ... and {remaining} more signals")
+    print(f"limitations: {', '.join(profile.coverage.limitations)}")
 
 
 def _print_report(batch_id: int, report: ImportReport) -> None:

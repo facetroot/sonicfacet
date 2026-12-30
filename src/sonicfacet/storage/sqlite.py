@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
-from sonicfacet.domain.events import ListeningEvent
+from sonicfacet.domain.events import IdentityStatus, ListeningEvent
+from sonicfacet.domain.profile import ProfileSnapshot, TasteProfile
 from sonicfacet.errors import MigrationError, StorageError
 from sonicfacet.ingestion.service import ImportReport
 from sonicfacet.storage.base import ImportBatchInfo
@@ -188,3 +190,119 @@ class SqliteStore:
         if row is None:
             raise StorageError("import batch not found")
         return ImportReport.model_validate_json(str(row["report_json"]))
+
+    def iter_events(self) -> Iterator[ListeningEvent]:
+        """Yield persisted events in deterministic chronological order."""
+        try:
+            rows = self._connection.execute(
+                """
+                SELECT idempotency_key, source, adapter_version, source_event_id,
+                       raw_timestamp, timestamp_utc, raw_artist, raw_track, raw_album,
+                       normalized_artist, normalized_track, normalized_album,
+                       artist_mbid, album_mbid, track_mbid,
+                       identity_status, identity_reason
+                FROM listening_event
+                ORDER BY timestamp_utc ASC, idempotency_key ASC
+                """
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read events: {exc}") from exc
+
+        for row in rows:
+            try:
+                status = IdentityStatus(str(row["identity_status"]))
+                yield ListeningEvent(
+                    idempotency_key=str(row["idempotency_key"]),
+                    source=str(row["source"]),
+                    adapter_version=str(row["adapter_version"]),
+                    source_event_id=row["source_event_id"],
+                    raw_timestamp=str(row["raw_timestamp"]),
+                    timestamp_utc=datetime.fromisoformat(str(row["timestamp_utc"])),
+                    raw_artist=str(row["raw_artist"]),
+                    raw_track=str(row["raw_track"]),
+                    raw_album=row["raw_album"],
+                    normalized_artist=str(row["normalized_artist"]),
+                    normalized_track=str(row["normalized_track"]),
+                    normalized_album=row["normalized_album"],
+                    artist_mbid=row["artist_mbid"],
+                    album_mbid=row["album_mbid"],
+                    track_mbid=row["track_mbid"],
+                    identity_status=status,
+                    identity_reason=row["identity_reason"],
+                )
+            except (ValueError, TypeError) as exc:
+                raise StorageError(f"invalid stored event row: {exc}") from exc
+
+    def save_profile_snapshot(
+        self,
+        profile: TasteProfile,
+        *,
+        created_at: datetime | None = None,
+    ) -> ProfileSnapshot:
+        """Persist a versioned profile snapshot and return it with storage metadata."""
+        timestamp = created_at if created_at is not None else datetime.now(UTC)
+        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+            raise ValueError("created_at must be timezone-aware")
+        timestamp = timestamp.astimezone(UTC)
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            cursor = self._connection.execute(
+                """
+                INSERT INTO profile_snapshot (algorithm_version, created_at, profile_json)
+                VALUES (?, ?, ?)
+                """,
+                (
+                    profile.algorithm_version,
+                    timestamp.isoformat(),
+                    profile.model_dump_json(),
+                ),
+            )
+            snapshot_id = cursor.lastrowid
+            if snapshot_id is None:
+                raise StorageError("failed to create profile snapshot record")
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot persist profile snapshot: {exc}") from exc
+        except StorageError:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+        return ProfileSnapshot(
+            snapshot_id=int(snapshot_id),
+            created_at=timestamp,
+            profile=profile,
+        )
+
+    def latest_profile_snapshot(self) -> ProfileSnapshot | None:
+        try:
+            row = self._connection.execute(
+                """
+                SELECT id, created_at, profile_json
+                FROM profile_snapshot
+                ORDER BY id DESC
+                LIMIT 1
+                """
+            ).fetchone()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read profile snapshot: {exc}") from exc
+        if row is None:
+            return None
+        try:
+            return ProfileSnapshot(
+                snapshot_id=int(row["id"]),
+                created_at=datetime.fromisoformat(str(row["created_at"])),
+                profile=TasteProfile.model_validate_json(str(row["profile_json"])),
+            )
+        except (ValueError, TypeError) as exc:
+            raise StorageError(f"invalid stored profile snapshot: {exc}") from exc
+
+    def count_profile_snapshots(self) -> int:
+        try:
+            row = self._connection.execute(
+                "SELECT COUNT(*) AS total FROM profile_snapshot"
+            ).fetchone()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot count profile snapshots: {exc}") from exc
+        return int(row["total"]) if row is not None else 0

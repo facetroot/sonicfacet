@@ -88,6 +88,77 @@ def test_import_missing_source_file_returns_exit_3(
     assert "error:" in capsys.readouterr().err
 
 
+def test_profile_command_persists_snapshot_and_prints_summary(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db_path = tmp_path / "store.db"
+    assert (
+        main(
+            [
+                "import",
+                str(FIXTURES / "synthetic_profile.json"),
+                "--source",
+                "canonical_json",
+                "--db",
+                str(db_path),
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    assert main(["profile", "--db", str(db_path)]) == 0
+    output = capsys.readouterr().out
+    assert "snapshot: 1" in output
+    assert "window all_time: events=5" in output
+    assert "artist: Alpha" in output
+    assert "limitations:" in output
+
+    with SqliteStore(db_path) as store:
+        assert store.count_profile_snapshots() == 1
+        latest = store.latest_profile_snapshot()
+        assert latest is not None
+        assert latest.profile.windows[0].event_count == 5
+
+
+def test_profile_command_json_output_and_multiple_snapshots(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db_path = tmp_path / "store.db"
+    assert (
+        main(
+            [
+                "import",
+                str(FIXTURES / "synthetic_profile.json"),
+                "--source",
+                "canonical_json",
+                "--db",
+                str(db_path),
+                "--json",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    assert main(["profile", "--db", str(db_path), "--json"]) == 0
+    first = json.loads(capsys.readouterr().out)
+    assert first["snapshot_id"] == 1
+    assert first["profile"]["algorithm_version"] == "profile-baseline-v1"
+    assert [w["name"] for w in first["profile"]["windows"]] == ["all_time", "90d", "1y"]
+
+    assert main(["profile", "--db", str(db_path), "--json"]) == 0
+    second = json.loads(capsys.readouterr().out)
+    assert second["snapshot_id"] == 2
+
+
+def test_profile_empty_store_succeeds(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["profile", "--db", str(tmp_path / "empty.db"), "--json"])
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["profile"]["coverage"]["events_included"] == 0
+
+
 def test_import_invalid_json_returns_exit_3(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

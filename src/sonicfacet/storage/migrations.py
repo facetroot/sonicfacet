@@ -56,4 +56,21 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        2,
+        (
+            """
+            CREATE TABLE profile_snapshot (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                algorithm_version TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                profile_json TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE INDEX idx_profile_snapshot_created
+                ON profile_snapshot(created_at)
+            """,
+        ),
+    ),
 )
