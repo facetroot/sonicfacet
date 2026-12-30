@@ -144,7 +144,7 @@ def test_profile_command_json_output_and_multiple_snapshots(
     assert main(["profile", "--db", str(db_path), "--json"]) == 0
     first = json.loads(capsys.readouterr().out)
     assert first["snapshot_id"] == 1
-    assert first["profile"]["algorithm_version"] == "profile-baseline-v3"
+    assert first["profile"]["algorithm_version"] == "profile-baseline-v4"
     assert [w["name"] for w in first["profile"]["windows"]] == [
         "all_time",
         "90d",
@@ -184,7 +184,7 @@ def test_insights_command_json_and_text(tmp_path: Path, capsys: pytest.CaptureFi
 
     assert main(["insights", "--db", str(db_path), "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["algorithm_version"] == "insights-baseline-v2"
+    assert payload["algorithm_version"] == "insights-baseline-v3"
     assert [insight["kind"] for insight in payload["insights"]] == [
         "coverage_summary",
         "top_artist_share",
@@ -199,7 +199,7 @@ def test_insights_command_json_and_text(tmp_path: Path, capsys: pytest.CaptureFi
 
     assert main(["insights", "--db", str(db_path)]) == 0
     output = capsys.readouterr().out
-    assert "insights: 8 (insights-baseline-v2)" in output
+    assert "insights: 8 (insights-baseline-v3)" in output
     assert "- [coverage_summary] Data coverage" in output
     assert "evidence:" in output
     assert "caveats: identity_uncertainty" in output
@@ -364,7 +364,7 @@ def test_export_and_restore_cli_roundtrip(
 
     assert main(["export", str(export_path), "--db", str(source_db), "--json"]) == 0
     summary = json.loads(capsys.readouterr().out)
-    assert summary["schema_version"] == "2"
+    assert summary["schema_version"] == "3"
     assert summary["events"] == 5
     assert summary["overrides"] == 1
     assert summary["profile_snapshots"] == 1

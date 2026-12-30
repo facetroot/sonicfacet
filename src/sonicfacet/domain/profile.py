@@ -11,11 +11,11 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from sonicfacet.domain.feedback import UserOverride
+from sonicfacet.domain.feedback import UserContext, UserFeedback, UserOverride
 from sonicfacet.domain.metadata import MetadataCoverage, MetadataSignal
 
-PROFILE_SCHEMA_VERSION = "3"
-PROFILE_ALGORITHM_VERSION = "profile-baseline-v3"
+PROFILE_SCHEMA_VERSION = "4"
+PROFILE_ALGORITHM_VERSION = "profile-baseline-v4"
 SIGNAL_METHOD = "evidence_counts_v1"
 RECURRENCE_METHOD = "recurrence_across_windows_v1"
 DEFAULT_RECURRENCE_LIMIT = 50
@@ -152,6 +152,9 @@ class TasteProfile(BaseModel):
     windows: tuple[WindowProfile, ...]
     coverage: ProfileCoverage
     overrides: tuple[UserOverride, ...] = ()
+    feedback: tuple[UserFeedback, ...] = ()
+    contexts: tuple[UserContext, ...] = ()
+    context_id: int | None = Field(default=None, ge=1)
     metadata_coverage: MetadataCoverage = Field(default_factory=MetadataCoverage)
     metadata_signals: tuple[MetadataSignal, ...] = ()
     recurrence_limit: int = Field(default=DEFAULT_RECURRENCE_LIMIT, ge=0)

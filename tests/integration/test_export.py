@@ -72,7 +72,7 @@ def test_export_bundle_contents(tmp_path: Path) -> None:
     with SqliteStore(db_path) as store:
         bundle = build_export(store, exported_at=EXPORTED_AT, application_version="0.1.0.dev0")
 
-    assert bundle.schema_version == "2"
+    assert bundle.schema_version == "3"
     assert bundle.exported_at_utc == EXPORTED_AT
     assert bundle.application_version == "0.1.0.dev0"
     assert len(bundle.import_batches) == 2
@@ -109,6 +109,14 @@ def test_export_file_roundtrip_and_idempotent_restore(tmp_path: Path) -> None:
             "profile_snapshots_skipped": 0,
             "metadata_records_restored": 6,
             "metadata_records_skipped": 0,
+            "contexts_restored": 0,
+            "contexts_skipped": 0,
+            "feedback_restored": 0,
+            "feedback_skipped": 0,
+            "discovery_exposures_restored": 0,
+            "discovery_exposures_skipped": 0,
+            "prospective_feedback_restored": 0,
+            "prospective_feedback_skipped": 0,
         }
         assert list(target.iter_events()) == list(source.iter_events())
         assert target.list_import_batches() == source.list_import_batches()
@@ -139,6 +147,14 @@ def test_export_file_roundtrip_and_idempotent_restore(tmp_path: Path) -> None:
             "profile_snapshots_skipped": 1,
             "metadata_records_restored": 0,
             "metadata_records_skipped": 6,
+            "contexts_restored": 0,
+            "contexts_skipped": 0,
+            "feedback_restored": 0,
+            "feedback_skipped": 0,
+            "discovery_exposures_restored": 0,
+            "discovery_exposures_skipped": 0,
+            "prospective_feedback_restored": 0,
+            "prospective_feedback_skipped": 0,
         }
         assert target.count_events() == 7
         assert target.count_profile_snapshots() == 1
@@ -249,4 +265,12 @@ def test_restore_accepts_legacy_schema_v1_export(tmp_path: Path) -> None:
             "profile_snapshots_skipped": 0,
             "metadata_records_restored": 0,
             "metadata_records_skipped": 0,
+            "contexts_restored": 0,
+            "contexts_skipped": 0,
+            "feedback_restored": 0,
+            "feedback_skipped": 0,
+            "discovery_exposures_restored": 0,
+            "discovery_exposures_skipped": 0,
+            "prospective_feedback_restored": 0,
+            "prospective_feedback_skipped": 0,
         }

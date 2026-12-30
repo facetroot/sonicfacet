@@ -1,6 +1,6 @@
 # Release checklist (v0.1 and v0.2)
 
-Status: working checklist for developer previews. A checked item must be verified on the exact revision being released; do not publish, tag, register a package name or push release artifacts without explicit maintainer approval. For v0.2, additionally verify the metadata provenance/catalog license gates and discovery/evaluation limitations described in [ADR 0006](adr/0006-metadata-enrichment.md) and [ADR 0007](adr/0007-discovery-evaluation.md).
+Status: working checklist for developer previews. A checked item must be verified on the exact revision being released; do not publish, tag, register a package name or push release artifacts without explicit maintainer approval. For v0.2, additionally verify the metadata provenance/catalog license gates and discovery/evaluation limitations described in [ADR 0006](adr/0006-metadata-enrichment.md) and [ADR 0007](adr/0007-discovery-evaluation.md). For v0.3, also verify timeline/lifecycle caveats, explicit declaration/context privacy, opt-in local prospective feedback and regression checks from [ADR 0008](adr/0008-v0.3-timeline-lifecycle.md)–[ADR 0010](adr/0010-v0.3-prospective-regression.md).
 
 ## Scope and acceptance
 
@@ -23,9 +23,10 @@ uv run python examples/sdk_quickstart.py
 
 - [ ] `uv sync --frozen` succeeds without modifying `uv.lock`.
 - [ ] `sonicfacet --version` reports the intended version.
-- [ ] Synthetic examples run: v0.1 import/profile/insight/export/restore and v0.2 enrich/profile/insights/discover/similar/evaluate.
+- [ ] Synthetic examples run: v0.1 import/profile/insight/export/restore, v0.2 enrich/profile/insights/discover/similar/evaluate and v0.3 timeline/context/feedback/prospective/regress.
 - [ ] Default database path and `--db` override behave as documented.
 - [ ] v0.2 metadata provider is local/opt-in only and no unreviewed live provider or catalog is enabled.
+- [ ] v0.3 notes/prospective feedback stay local-only; no automatic note interpretation, telemetry or background capture; contexts never reclassify raw events.
 
 ## Quality gates
 

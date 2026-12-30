@@ -11,9 +11,14 @@ from typing import TYPE_CHECKING
 
 from sonicfacet.domain.events import IdentityStatus, ListeningEvent
 from sonicfacet.domain.feedback import (
+    ContextDraft,
+    FeedbackDraft,
+    FeedbackKind,
     OverrideDirection,
     OverrideDraft,
     OverrideTarget,
+    UserContext,
+    UserFeedback,
     UserOverride,
 )
 from sonicfacet.domain.metadata import (
@@ -23,6 +28,13 @@ from sonicfacet.domain.metadata import (
     MetadataRecordDraft,
 )
 from sonicfacet.domain.profile import ProfileSnapshot, TasteProfile
+from sonicfacet.domain.prospective import (
+    DiscoveryExposure,
+    DiscoveryExposureDraft,
+    ProspectiveFeedback,
+    ProspectiveFeedbackDraft,
+    ProspectiveFeedbackKind,
+)
 from sonicfacet.errors import MigrationError, StorageError
 from sonicfacet.identity.normalization import normalize_name
 from sonicfacet.ingestion.service import ImportReport
@@ -37,7 +49,8 @@ MigrationList = Sequence[tuple[int, Sequence[str]]]
 _OVERRIDE_COLUMNS = """
     id, target_type, direction, artist, track,
     normalized_artist, normalized_track,
-    scope_start_utc, scope_end_utc, created_at_utc, retracted_at_utc
+    scope_start_utc, scope_end_utc, context_id,
+    created_at_utc, retracted_at_utc
 """
 
 
@@ -345,8 +358,8 @@ class SqliteStore:
                 INSERT INTO user_override (
                     target_type, direction, artist, track,
                     normalized_artist, normalized_track,
-                    scope_start_utc, scope_end_utc, created_at_utc
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    scope_start_utc, scope_end_utc, context_id, created_at_utc
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     draft.target_type.value,
@@ -359,6 +372,7 @@ class SqliteStore:
                     if draft.scope_start_utc is not None
                     else None,
                     draft.scope_end_utc.isoformat() if draft.scope_end_utc is not None else None,
+                    draft.context_id,
                     created_at.isoformat(),
                 ),
             )
@@ -384,15 +398,14 @@ class SqliteStore:
             normalized_track=normalized_track,
             scope_start_utc=draft.scope_start_utc,
             scope_end_utc=draft.scope_end_utc,
+            context_id=draft.context_id,
             created_at_utc=created_at,
             retracted_at_utc=None,
         )
 
     def list_overrides(self, *, include_retracted: bool = False) -> tuple[UserOverride, ...]:
-        query = """
-            SELECT id, target_type, direction, artist, track,
-                   normalized_artist, normalized_track,
-                   scope_start_utc, scope_end_utc, created_at_utc, retracted_at_utc
+        query = f"""
+            SELECT {_OVERRIDE_COLUMNS}
             FROM user_override
         """
         if not include_retracted:
@@ -420,10 +433,8 @@ class SqliteStore:
         try:
             self._connection.execute("BEGIN IMMEDIATE")
             row = self._connection.execute(
-                """
-                SELECT id, target_type, direction, artist, track,
-                       normalized_artist, normalized_track,
-                       scope_start_utc, scope_end_utc, created_at_utc, retracted_at_utc
+                f"""
+                SELECT {_OVERRIDE_COLUMNS}
                 FROM user_override WHERE id = ?
                 """,
                 (override_id,),
@@ -449,6 +460,262 @@ class SqliteStore:
                 self._connection.execute("ROLLBACK")
             raise StorageError(f"invalid stored override row: {exc}") from exc
         return existing.model_copy(update={"retracted_at_utc": timestamp})
+
+    def insert_context(
+        self,
+        draft: ContextDraft,
+        *,
+        normalized_name: str,
+        created_at: datetime,
+    ) -> UserContext:
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            cursor = self._connection.execute(
+                """
+                INSERT INTO context (name, normalized_name, description, created_at_utc)
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    draft.name,
+                    normalized_name,
+                    draft.description,
+                    _utc_iso(created_at),
+                ),
+            )
+            context_id = cursor.lastrowid
+            if context_id is None:
+                raise StorageError("failed to create context record")
+            self._connection.execute("COMMIT")
+        except sqlite3.IntegrityError as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError("context name already exists") from exc
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot persist context: {exc}") from exc
+        except StorageError:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+        return UserContext(
+            context_id=int(context_id),
+            name=draft.name,
+            normalized_name=normalized_name,
+            description=draft.description,
+            created_at_utc=created_at,
+            retracted_at_utc=None,
+        )
+
+    def list_contexts(self, *, include_retracted: bool = False) -> tuple[UserContext, ...]:
+        query = """
+            SELECT id, name, normalized_name, description, created_at_utc, retracted_at_utc
+            FROM context
+        """
+        if not include_retracted:
+            query += " WHERE retracted_at_utc IS NULL"
+        query += " ORDER BY id ASC"
+        try:
+            rows = self._connection.execute(query).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read contexts: {exc}") from exc
+        try:
+            return tuple(_row_to_context(row) for row in rows)
+        except (ValueError, TypeError) as exc:
+            raise StorageError(f"invalid stored context row: {exc}") from exc
+
+    def get_context_by_normalized_name(self, normalized_name: str) -> UserContext | None:
+        try:
+            row = self._connection.execute(
+                """
+                SELECT id, name, normalized_name, description, created_at_utc, retracted_at_utc
+                FROM context
+                WHERE normalized_name = ? AND retracted_at_utc IS NULL
+                """,
+                (normalized_name,),
+            ).fetchone()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read context: {exc}") from exc
+        if row is None:
+            return None
+        try:
+            return _row_to_context(row)
+        except (ValueError, TypeError) as exc:
+            raise StorageError(f"invalid stored context row: {exc}") from exc
+
+    def retract_context(
+        self,
+        context_id: int,
+        *,
+        retracted_at: datetime | None = None,
+    ) -> UserContext | None:
+        timestamp = retracted_at if retracted_at is not None else datetime.now(UTC)
+        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+            raise ValueError("retracted_at must be timezone-aware")
+        timestamp = timestamp.astimezone(UTC)
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            row = self._connection.execute(
+                """
+                SELECT id, name, normalized_name, description, created_at_utc, retracted_at_utc
+                FROM context WHERE id = ?
+                """,
+                (context_id,),
+            ).fetchone()
+            if row is None:
+                self._connection.execute("ROLLBACK")
+                return None
+            existing = _row_to_context(row)
+            if existing.retracted_at_utc is not None:
+                self._connection.execute("COMMIT")
+                return existing
+            self._connection.execute(
+                "UPDATE context SET retracted_at_utc = ? WHERE id = ?",
+                (timestamp.isoformat(), context_id),
+            )
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot retract context: {exc}") from exc
+        except (ValueError, TypeError) as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"invalid stored context row: {exc}") from exc
+        return existing.model_copy(update={"retracted_at_utc": timestamp})
+
+    def insert_feedback(
+        self,
+        draft: FeedbackDraft,
+        *,
+        normalized_artist: str,
+        normalized_track: str | None,
+        created_at: datetime,
+    ) -> UserFeedback:
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            cursor = self._connection.execute(
+                """
+                INSERT INTO user_feedback (
+                    target_type, kind, artist, track, normalized_artist, normalized_track,
+                    tags_json, note, context_id, created_at_utc
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    draft.target_type.value,
+                    draft.kind.value,
+                    draft.artist,
+                    draft.track,
+                    normalized_artist,
+                    normalized_track,
+                    json.dumps(list(draft.tags), ensure_ascii=False),
+                    draft.note,
+                    draft.context_id,
+                    _utc_iso(created_at),
+                ),
+            )
+            feedback_id = cursor.lastrowid
+            if feedback_id is None:
+                raise StorageError("failed to create feedback record")
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot persist feedback: {exc}") from exc
+        except StorageError:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+        return UserFeedback(
+            feedback_id=int(feedback_id),
+            target_type=draft.target_type,
+            kind=draft.kind,
+            artist=draft.artist,
+            track=draft.track,
+            normalized_artist=normalized_artist,
+            normalized_track=normalized_track,
+            tags=draft.tags,
+            note=draft.note,
+            context_id=draft.context_id,
+            created_at_utc=created_at,
+            retracted_at_utc=None,
+        )
+
+    def list_feedback(self, *, include_retracted: bool = False) -> tuple[UserFeedback, ...]:
+        query = """
+            SELECT id, target_type, kind, artist, track,
+                   normalized_artist, normalized_track, tags_json, note,
+                   context_id, created_at_utc, retracted_at_utc
+            FROM user_feedback
+        """
+        if not include_retracted:
+            query += " WHERE retracted_at_utc IS NULL"
+        query += " ORDER BY id ASC"
+        try:
+            rows = self._connection.execute(query).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read feedback: {exc}") from exc
+        try:
+            return tuple(_row_to_feedback(row) for row in rows)
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            raise StorageError(f"invalid stored feedback row: {exc}") from exc
+
+    def retract_feedback(
+        self,
+        feedback_id: int,
+        *,
+        retracted_at: datetime | None = None,
+    ) -> UserFeedback | None:
+        timestamp = retracted_at if retracted_at is not None else datetime.now(UTC)
+        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+            raise ValueError("retracted_at must be timezone-aware")
+        timestamp = timestamp.astimezone(UTC)
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            row = self._connection.execute(
+                """
+                SELECT id, target_type, kind, artist, track,
+                       normalized_artist, normalized_track, tags_json, note,
+                       context_id, created_at_utc, retracted_at_utc
+                FROM user_feedback WHERE id = ?
+                """,
+                (feedback_id,),
+            ).fetchone()
+            if row is None:
+                self._connection.execute("ROLLBACK")
+                return None
+            existing = _row_to_feedback(row)
+            if existing.retracted_at_utc is not None:
+                self._connection.execute("COMMIT")
+                return existing
+            self._connection.execute(
+                "UPDATE user_feedback SET retracted_at_utc = ? WHERE id = ?",
+                (timestamp.isoformat(), feedback_id),
+            )
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot retract feedback: {exc}") from exc
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"invalid stored feedback row: {exc}") from exc
+        return existing.model_copy(update={"retracted_at_utc": timestamp})
+
+    def count_contexts(self) -> int:
+        try:
+            row = self._connection.execute("SELECT COUNT(*) AS total FROM context").fetchone()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot count contexts: {exc}") from exc
+        return int(row["total"]) if row is not None else 0
+
+    def count_feedback(self) -> int:
+        try:
+            row = self._connection.execute("SELECT COUNT(*) AS total FROM user_feedback").fetchone()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot count feedback: {exc}") from exc
+        return int(row["total"]) if row is not None else 0
 
     def insert_metadata_records(
         self,
@@ -531,6 +798,179 @@ class SqliteStore:
             raise StorageError(f"cannot count metadata records: {exc}") from exc
         return int(row["total"]) if row is not None else 0
 
+    def insert_discovery_exposures(
+        self,
+        drafts: Sequence[DiscoveryExposureDraft],
+    ) -> tuple[DiscoveryExposure, ...]:
+        inserted: list[DiscoveryExposure] = []
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            for draft in drafts:
+                cursor = self._connection.execute(
+                    """
+                    INSERT INTO discovery_exposure (
+                        candidate_id, artist, track, mode, rank,
+                        algorithm_version, catalog_source, catalog_license,
+                        profile_algorithm_version, shown_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        draft.candidate_id,
+                        draft.artist,
+                        draft.track,
+                        draft.mode.value,
+                        draft.rank,
+                        draft.algorithm_version,
+                        draft.catalog_source,
+                        draft.catalog_license,
+                        draft.profile_algorithm_version,
+                        _utc_iso(draft.shown_at_utc),
+                    ),
+                )
+                exposure_id = cursor.lastrowid
+                if exposure_id is None:
+                    raise StorageError("failed to create discovery exposure")
+                inserted.append(
+                    DiscoveryExposure(**draft.model_dump(), exposure_id=int(exposure_id))
+                )
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot persist discovery exposures: {exc}") from exc
+        except StorageError:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+        return tuple(inserted)
+
+    def list_discovery_exposures(self) -> tuple[DiscoveryExposure, ...]:
+        try:
+            rows = self._connection.execute(
+                """
+                SELECT id, candidate_id, artist, track, mode, rank,
+                       algorithm_version, catalog_source, catalog_license,
+                       profile_algorithm_version, shown_at_utc
+                FROM discovery_exposure
+                ORDER BY id ASC
+                """
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read discovery exposures: {exc}") from exc
+        try:
+            return tuple(_row_to_discovery_exposure(row) for row in rows)
+        except (ValueError, TypeError) as exc:
+            raise StorageError(f"invalid stored discovery exposure: {exc}") from exc
+
+    def insert_prospective_feedback(
+        self,
+        draft: ProspectiveFeedbackDraft,
+        *,
+        created_at: datetime,
+    ) -> ProspectiveFeedback:
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            cursor = self._connection.execute(
+                """
+                INSERT INTO prospective_feedback (
+                    exposure_id, kind, note, context_id, created_at_utc
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    draft.exposure_id,
+                    draft.kind.value,
+                    draft.note,
+                    draft.context_id,
+                    _utc_iso(created_at),
+                ),
+            )
+            feedback_id = cursor.lastrowid
+            if feedback_id is None:
+                raise StorageError("failed to create prospective feedback")
+            self._connection.execute("COMMIT")
+        except sqlite3.IntegrityError as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError("prospective feedback references an unknown exposure") from exc
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot persist prospective feedback: {exc}") from exc
+        except StorageError:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+        return ProspectiveFeedback(
+            **draft.model_dump(),
+            feedback_id=int(feedback_id),
+            created_at_utc=created_at,
+            retracted_at_utc=None,
+        )
+
+    def list_prospective_feedback(
+        self,
+        *,
+        include_retracted: bool = False,
+    ) -> tuple[ProspectiveFeedback, ...]:
+        query = """
+            SELECT id, exposure_id, kind, note, context_id,
+                   created_at_utc, retracted_at_utc
+            FROM prospective_feedback
+        """
+        if not include_retracted:
+            query += " WHERE retracted_at_utc IS NULL"
+        query += " ORDER BY id ASC"
+        try:
+            rows = self._connection.execute(query).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read prospective feedback: {exc}") from exc
+        try:
+            return tuple(_row_to_prospective_feedback(row) for row in rows)
+        except (ValueError, TypeError) as exc:
+            raise StorageError(f"invalid stored prospective feedback: {exc}") from exc
+
+    def retract_prospective_feedback(
+        self,
+        feedback_id: int,
+        *,
+        retracted_at: datetime | None = None,
+    ) -> ProspectiveFeedback | None:
+        timestamp = retracted_at if retracted_at is not None else datetime.now(UTC)
+        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+            raise ValueError("retracted_at must be timezone-aware")
+        timestamp = timestamp.astimezone(UTC)
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            row = self._connection.execute(
+                """
+                SELECT id, exposure_id, kind, note, context_id,
+                       created_at_utc, retracted_at_utc
+                FROM prospective_feedback WHERE id = ?
+                """,
+                (feedback_id,),
+            ).fetchone()
+            if row is None:
+                self._connection.execute("ROLLBACK")
+                return None
+            existing = _row_to_prospective_feedback(row)
+            if existing.retracted_at_utc is not None:
+                self._connection.execute("COMMIT")
+                return existing
+            self._connection.execute(
+                "UPDATE prospective_feedback SET retracted_at_utc = ? WHERE id = ?",
+                (timestamp.isoformat(), feedback_id),
+            )
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot retract prospective feedback: {exc}") from exc
+        except (ValueError, TypeError) as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"invalid stored prospective feedback: {exc}") from exc
+        return existing.model_copy(update={"retracted_at_utc": timestamp})
+
     def restore_export(self, bundle: ExportBundle) -> RestoreReport:
         """Restore an export bundle atomically and idempotently."""
         from sonicfacet.export.models import RestoreReport
@@ -540,6 +980,10 @@ class SqliteStore:
         overrides_restored = overrides_skipped = 0
         snapshots_restored = snapshots_skipped = 0
         metadata_restored = metadata_skipped = 0
+        contexts_restored = contexts_skipped = 0
+        feedback_restored = feedback_skipped = 0
+        exposures_restored = exposures_skipped = 0
+        prospective_restored = prospective_skipped = 0
         try:
             self._connection.execute("BEGIN IMMEDIATE")
 
@@ -616,7 +1060,46 @@ class SqliteStore:
                 existing_event_keys.add(event.idempotency_key)
                 events_restored += 1
 
-            existing_overrides: dict[tuple[str, ...], int] = {}
+            existing_contexts: dict[tuple[object, ...], int] = {}
+            for row in self._connection.execute(
+                """
+                SELECT id, name, normalized_name, description, created_at_utc, retracted_at_utc
+                FROM context
+                """
+            ).fetchall():
+                existing_contexts[_context_key(_row_to_context(row))] = int(row["id"])
+            context_id_map: dict[int, int] = {}
+            for context in bundle.contexts:
+                key = _context_key(context)
+                existing_id = existing_contexts.get(key)
+                if existing_id is not None:
+                    context_id_map[context.context_id] = existing_id
+                    contexts_skipped += 1
+                    continue
+                cursor = self._connection.execute(
+                    """
+                    INSERT INTO context (
+                        name, normalized_name, description, created_at_utc, retracted_at_utc
+                    ) VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        context.name,
+                        context.normalized_name,
+                        context.description,
+                        _utc_iso(context.created_at_utc),
+                        _utc_iso(context.retracted_at_utc)
+                        if context.retracted_at_utc is not None
+                        else None,
+                    ),
+                )
+                new_context_id = cursor.lastrowid
+                if new_context_id is None:
+                    raise StorageError("failed to restore context record")
+                existing_contexts[key] = int(new_context_id)
+                context_id_map[context.context_id] = int(new_context_id)
+                contexts_restored += 1
+
+            existing_overrides: dict[tuple[object, ...], int] = {}
             for row in self._connection.execute(
                 f"SELECT {_OVERRIDE_COLUMNS} FROM user_override"
             ).fetchall():
@@ -624,7 +1107,13 @@ class SqliteStore:
 
             override_id_map: dict[int, int] = {}
             for override in bundle.overrides:
-                key = _override_key(override)
+                mapped_context_id = _map_optional_context_id(
+                    override.context_id,
+                    context_id_map,
+                    label="override",
+                )
+                remapped_override = override.model_copy(update={"context_id": mapped_context_id})
+                key = _override_key(remapped_override)
                 existing_override_id = existing_overrides.get(key)
                 if existing_override_id is not None:
                     override_id_map[override.override_id] = existing_override_id
@@ -635,26 +1124,27 @@ class SqliteStore:
                     INSERT INTO user_override (
                         target_type, direction, artist, track,
                         normalized_artist, normalized_track,
-                        scope_start_utc, scope_end_utc,
+                        scope_start_utc, scope_end_utc, context_id,
                         created_at_utc, retracted_at_utc
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        override.target_type.value,
-                        override.direction.value,
-                        override.artist,
-                        override.track,
-                        override.normalized_artist,
-                        override.normalized_track,
-                        _utc_iso(override.scope_start_utc)
-                        if override.scope_start_utc is not None
+                        remapped_override.target_type.value,
+                        remapped_override.direction.value,
+                        remapped_override.artist,
+                        remapped_override.track,
+                        remapped_override.normalized_artist,
+                        remapped_override.normalized_track,
+                        _utc_iso(remapped_override.scope_start_utc)
+                        if remapped_override.scope_start_utc is not None
                         else None,
-                        _utc_iso(override.scope_end_utc)
-                        if override.scope_end_utc is not None
+                        _utc_iso(remapped_override.scope_end_utc)
+                        if remapped_override.scope_end_utc is not None
                         else None,
-                        _utc_iso(override.created_at_utc),
-                        _utc_iso(override.retracted_at_utc)
-                        if override.retracted_at_utc is not None
+                        remapped_override.context_id,
+                        _utc_iso(remapped_override.created_at_utc),
+                        _utc_iso(remapped_override.retracted_at_utc)
+                        if remapped_override.retracted_at_utc is not None
                         else None,
                     ),
                 )
@@ -664,6 +1154,162 @@ class SqliteStore:
                 existing_overrides[key] = int(new_override_id)
                 override_id_map[override.override_id] = int(new_override_id)
                 overrides_restored += 1
+
+            existing_feedback: dict[tuple[object, ...], int] = {}
+            for row in self._connection.execute(
+                """
+                SELECT id, target_type, kind, artist, track,
+                       normalized_artist, normalized_track, tags_json, note,
+                       context_id, created_at_utc, retracted_at_utc
+                FROM user_feedback
+                """
+            ).fetchall():
+                existing_feedback[_feedback_key(_row_to_feedback(row))] = int(row["id"])
+            feedback_id_map: dict[int, int] = {}
+            for item in bundle.user_feedback:
+                mapped_context_id = _map_optional_context_id(
+                    item.context_id,
+                    context_id_map,
+                    label="feedback",
+                )
+                remapped_feedback = item.model_copy(update={"context_id": mapped_context_id})
+                key = _feedback_key(remapped_feedback)
+                existing_feedback_id = existing_feedback.get(key)
+                if existing_feedback_id is not None:
+                    feedback_id_map[item.feedback_id] = existing_feedback_id
+                    feedback_skipped += 1
+                    continue
+                cursor = self._connection.execute(
+                    """
+                    INSERT INTO user_feedback (
+                        target_type, kind, artist, track,
+                        normalized_artist, normalized_track, tags_json, note,
+                        context_id, created_at_utc, retracted_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        remapped_feedback.target_type.value,
+                        remapped_feedback.kind.value,
+                        remapped_feedback.artist,
+                        remapped_feedback.track,
+                        remapped_feedback.normalized_artist,
+                        remapped_feedback.normalized_track,
+                        json.dumps(list(remapped_feedback.tags), ensure_ascii=False),
+                        remapped_feedback.note,
+                        remapped_feedback.context_id,
+                        _utc_iso(remapped_feedback.created_at_utc),
+                        _utc_iso(remapped_feedback.retracted_at_utc)
+                        if remapped_feedback.retracted_at_utc is not None
+                        else None,
+                    ),
+                )
+                new_feedback_id = cursor.lastrowid
+                if new_feedback_id is None:
+                    raise StorageError("failed to restore feedback record")
+                existing_feedback[key] = int(new_feedback_id)
+                feedback_id_map[item.feedback_id] = int(new_feedback_id)
+                feedback_restored += 1
+
+            existing_exposures: dict[tuple[object, ...], int] = {}
+            for row in self._connection.execute(
+                """
+                SELECT id, candidate_id, artist, track, mode, rank,
+                       algorithm_version, catalog_source, catalog_license,
+                       profile_algorithm_version, shown_at_utc
+                FROM discovery_exposure
+                """
+            ).fetchall():
+                existing_exposures[_exposure_key(_row_to_discovery_exposure(row))] = int(row["id"])
+            exposure_id_map: dict[int, int] = {}
+            for exposure in bundle.discovery_exposures:
+                key = _exposure_key(exposure)
+                existing_exposure_id = existing_exposures.get(key)
+                if existing_exposure_id is not None:
+                    exposure_id_map[exposure.exposure_id] = existing_exposure_id
+                    exposures_skipped += 1
+                    continue
+                cursor = self._connection.execute(
+                    """
+                    INSERT INTO discovery_exposure (
+                        candidate_id, artist, track, mode, rank,
+                        algorithm_version, catalog_source, catalog_license,
+                        profile_algorithm_version, shown_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        exposure.candidate_id,
+                        exposure.artist,
+                        exposure.track,
+                        exposure.mode.value,
+                        exposure.rank,
+                        exposure.algorithm_version,
+                        exposure.catalog_source,
+                        exposure.catalog_license,
+                        exposure.profile_algorithm_version,
+                        _utc_iso(exposure.shown_at_utc),
+                    ),
+                )
+                new_exposure_id = cursor.lastrowid
+                if new_exposure_id is None:
+                    raise StorageError("failed to restore discovery exposure")
+                existing_exposures[key] = int(new_exposure_id)
+                exposure_id_map[exposure.exposure_id] = int(new_exposure_id)
+                exposures_restored += 1
+
+            existing_prospective: dict[tuple[object, ...], int] = {}
+            for row in self._connection.execute(
+                """
+                SELECT id, exposure_id, kind, note, context_id,
+                       created_at_utc, retracted_at_utc
+                FROM prospective_feedback
+                """
+            ).fetchall():
+                existing_prospective[
+                    _prospective_feedback_key(_row_to_prospective_feedback(row))
+                ] = int(row["id"])
+            for prospective_item in bundle.prospective_feedback:
+                mapped_exposure_id = exposure_id_map.get(prospective_item.exposure_id)
+                if mapped_exposure_id is None:
+                    raise StorageError(
+                        "prospective feedback references an exposure missing from the export"
+                    )
+                mapped_context_id = _map_optional_context_id(
+                    prospective_item.context_id,
+                    context_id_map,
+                    label="prospective feedback",
+                )
+                remapped = prospective_item.model_copy(
+                    update={
+                        "exposure_id": mapped_exposure_id,
+                        "context_id": mapped_context_id,
+                    }
+                )
+                key = _prospective_feedback_key(remapped)
+                if key in existing_prospective:
+                    prospective_skipped += 1
+                    continue
+                cursor = self._connection.execute(
+                    """
+                    INSERT INTO prospective_feedback (
+                        exposure_id, kind, note, context_id, created_at_utc, retracted_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        remapped.exposure_id,
+                        remapped.kind.value,
+                        remapped.note,
+                        remapped.context_id,
+                        _utc_iso(remapped.created_at_utc),
+                        _utc_iso(remapped.retracted_at_utc)
+                        if remapped.retracted_at_utc is not None
+                        else None,
+                    ),
+                )
+                new_prospective_id = cursor.lastrowid
+                if new_prospective_id is None:
+                    raise StorageError("failed to restore prospective feedback")
+                existing_prospective[key] = int(new_prospective_id)
+                prospective_restored += 1
 
             existing_snapshots: set[tuple[str, str, str]] = set()
             for row in self._connection.execute(
@@ -677,9 +1323,11 @@ class SqliteStore:
                     )
                 )
             for exported_snapshot in bundle.profile_snapshots:
-                profile = _remap_profile_overrides(
+                profile = _remap_profile_declarations(
                     exported_snapshot.profile,
-                    override_id_map,
+                    override_id_map=override_id_map,
+                    feedback_id_map=feedback_id_map,
+                    context_id_map=context_id_map,
                 )
                 profile_json = profile.model_dump_json()
                 snapshot_key = (
@@ -737,7 +1385,7 @@ class SqliteStore:
             if self._connection.in_transaction:
                 self._connection.execute("ROLLBACK")
             raise
-        except (ValueError, TypeError) as exc:
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
             if self._connection.in_transaction:
                 self._connection.execute("ROLLBACK")
             raise StorageError(f"invalid export data: {exc}") from exc
@@ -753,6 +1401,14 @@ class SqliteStore:
             profile_snapshots_skipped=snapshots_skipped,
             metadata_records_restored=metadata_restored,
             metadata_records_skipped=metadata_skipped,
+            contexts_restored=contexts_restored,
+            contexts_skipped=contexts_skipped,
+            feedback_restored=feedback_restored,
+            feedback_skipped=feedback_skipped,
+            discovery_exposures_restored=exposures_restored,
+            discovery_exposures_skipped=exposures_skipped,
+            prospective_feedback_restored=prospective_restored,
+            prospective_feedback_skipped=prospective_skipped,
         )
 
 
@@ -841,24 +1497,143 @@ def _override_key(override: UserOverride) -> tuple[str, ...]:
         override.normalized_track or "",
         _utc_iso(override.scope_start_utc) if override.scope_start_utc is not None else "",
         _utc_iso(override.scope_end_utc) if override.scope_end_utc is not None else "",
+        str(override.context_id) if override.context_id is not None else "",
         _utc_iso(override.created_at_utc),
         _utc_iso(override.retracted_at_utc) if override.retracted_at_utc is not None else "",
     )
 
 
-def _remap_profile_overrides(
+def _map_optional_context_id(
+    context_id: int | None,
+    context_id_map: dict[int, int],
+    *,
+    label: str,
+) -> int | None:
+    if context_id is None:
+        return None
+    mapped = context_id_map.get(context_id)
+    if mapped is None:
+        raise StorageError(f"export {label} references a context missing from the export")
+    return mapped
+
+
+def _context_key(context: UserContext) -> tuple[object, ...]:
+    return (
+        context.name,
+        context.normalized_name,
+        context.description,
+        _utc_iso(context.created_at_utc),
+        _utc_iso(context.retracted_at_utc) if context.retracted_at_utc is not None else "",
+    )
+
+
+def _feedback_key(feedback: UserFeedback) -> tuple[object, ...]:
+    return (
+        feedback.target_type.value,
+        feedback.kind.value,
+        feedback.artist,
+        feedback.track or "",
+        feedback.normalized_artist,
+        feedback.normalized_track or "",
+        tuple(feedback.tags),
+        feedback.note or "",
+        feedback.context_id,
+        _utc_iso(feedback.created_at_utc),
+        _utc_iso(feedback.retracted_at_utc) if feedback.retracted_at_utc is not None else "",
+    )
+
+
+def _exposure_key(exposure: DiscoveryExposure) -> tuple[object, ...]:
+    return (
+        exposure.candidate_id,
+        exposure.artist,
+        exposure.track,
+        exposure.mode.value,
+        exposure.rank,
+        exposure.algorithm_version,
+        exposure.catalog_source,
+        exposure.catalog_license,
+        exposure.profile_algorithm_version,
+        _utc_iso(exposure.shown_at_utc),
+    )
+
+
+def _prospective_feedback_key(feedback: ProspectiveFeedback) -> tuple[object, ...]:
+    return (
+        feedback.exposure_id,
+        feedback.kind.value,
+        feedback.note or "",
+        feedback.context_id,
+        _utc_iso(feedback.created_at_utc),
+        _utc_iso(feedback.retracted_at_utc) if feedback.retracted_at_utc is not None else "",
+    )
+
+
+def _remap_profile_declarations(
     profile: TasteProfile,
+    *,
     override_id_map: dict[int, int],
+    feedback_id_map: dict[int, int],
+    context_id_map: dict[int, int],
 ) -> TasteProfile:
-    if not profile.overrides:
-        return profile
-    remapped: list[UserOverride] = []
-    for override in profile.overrides:
-        mapped_id = override_id_map.get(override.override_id)
-        if mapped_id is None:
-            raise StorageError("profile snapshot references an override missing from the export")
-        remapped.append(override.model_copy(update={"override_id": mapped_id}))
-    return profile.model_copy(update={"overrides": tuple(remapped)})
+    updates: dict[str, object] = {}
+    if profile.overrides:
+        remapped_overrides: list[UserOverride] = []
+        for override in profile.overrides:
+            mapped_id = override_id_map.get(override.override_id)
+            if mapped_id is None:
+                raise StorageError(
+                    "profile snapshot references an override missing from the export"
+                )
+            mapped_context_id = _map_optional_context_id(
+                override.context_id,
+                context_id_map,
+                label="profile snapshot",
+            )
+            remapped_overrides.append(
+                override.model_copy(
+                    update={
+                        "override_id": mapped_id,
+                        "context_id": mapped_context_id,
+                    }
+                )
+            )
+        updates["overrides"] = tuple(remapped_overrides)
+    if profile.feedback:
+        remapped_feedback: list[UserFeedback] = []
+        for item in profile.feedback:
+            mapped_feedback_id = feedback_id_map.get(item.feedback_id)
+            if mapped_feedback_id is None:
+                raise StorageError("profile snapshot references feedback missing from the export")
+            mapped_context_id = _map_optional_context_id(
+                item.context_id,
+                context_id_map,
+                label="profile snapshot",
+            )
+            remapped_feedback.append(
+                item.model_copy(
+                    update={
+                        "feedback_id": mapped_feedback_id,
+                        "context_id": mapped_context_id,
+                    }
+                )
+            )
+        updates["feedback"] = tuple(remapped_feedback)
+    if profile.contexts:
+        remapped_contexts: list[UserContext] = []
+        for context in profile.contexts:
+            mapped_context_id = context_id_map.get(context.context_id)
+            if mapped_context_id is None:
+                raise StorageError("profile snapshot references a context missing from the export")
+            remapped_contexts.append(context.model_copy(update={"context_id": mapped_context_id}))
+        updates["contexts"] = tuple(remapped_contexts)
+    if profile.context_id is not None:
+        updates["context_id"] = _map_optional_context_id(
+            profile.context_id,
+            context_id_map,
+            label="profile snapshot",
+        )
+    return profile.model_copy(update=updates) if updates else profile
 
 
 def _metadata_insert_values(
@@ -981,6 +1756,69 @@ def _row_to_override(row: sqlite3.Row) -> UserOverride:
         normalized_track=row["normalized_track"],
         scope_start_utc=datetime.fromisoformat(str(scope_start)) if scope_start else None,
         scope_end_utc=datetime.fromisoformat(str(scope_end)) if scope_end else None,
+        context_id=(int(row["context_id"]) if row["context_id"] is not None else None),
+        created_at_utc=datetime.fromisoformat(str(row["created_at_utc"])),
+        retracted_at_utc=datetime.fromisoformat(str(retracted)) if retracted else None,
+    )
+
+
+def _row_to_context(row: sqlite3.Row) -> UserContext:
+    retracted = row["retracted_at_utc"]
+    return UserContext(
+        context_id=int(row["id"]),
+        name=str(row["name"]),
+        normalized_name=str(row["normalized_name"]),
+        description=row["description"],
+        created_at_utc=datetime.fromisoformat(str(row["created_at_utc"])),
+        retracted_at_utc=datetime.fromisoformat(str(retracted)) if retracted else None,
+    )
+
+
+def _row_to_discovery_exposure(row: sqlite3.Row) -> DiscoveryExposure:
+    return DiscoveryExposure(
+        exposure_id=int(row["id"]),
+        candidate_id=str(row["candidate_id"]),
+        artist=str(row["artist"]),
+        track=str(row["track"]),
+        mode=row["mode"],
+        rank=int(row["rank"]),
+        algorithm_version=str(row["algorithm_version"]),
+        catalog_source=str(row["catalog_source"]),
+        catalog_license=str(row["catalog_license"]),
+        profile_algorithm_version=str(row["profile_algorithm_version"]),
+        shown_at_utc=datetime.fromisoformat(str(row["shown_at_utc"])),
+    )
+
+
+def _row_to_prospective_feedback(row: sqlite3.Row) -> ProspectiveFeedback:
+    retracted = row["retracted_at_utc"]
+    return ProspectiveFeedback(
+        feedback_id=int(row["id"]),
+        exposure_id=int(row["exposure_id"]),
+        kind=ProspectiveFeedbackKind(str(row["kind"])),
+        note=row["note"],
+        context_id=int(row["context_id"]) if row["context_id"] is not None else None,
+        created_at_utc=datetime.fromisoformat(str(row["created_at_utc"])),
+        retracted_at_utc=datetime.fromisoformat(str(retracted)) if retracted else None,
+    )
+
+
+def _row_to_feedback(row: sqlite3.Row) -> UserFeedback:
+    tags = json.loads(str(row["tags_json"]))
+    if not isinstance(tags, list):
+        raise ValueError("stored feedback tags must be a list")
+    retracted = row["retracted_at_utc"]
+    return UserFeedback(
+        feedback_id=int(row["id"]),
+        target_type=OverrideTarget(str(row["target_type"])),
+        kind=FeedbackKind(str(row["kind"])),
+        artist=str(row["artist"]),
+        track=row["track"],
+        normalized_artist=str(row["normalized_artist"]),
+        normalized_track=row["normalized_track"],
+        tags=tuple(str(tag) for tag in tags),
+        note=row["note"],
+        context_id=int(row["context_id"]) if row["context_id"] is not None else None,
         created_at_utc=datetime.fromisoformat(str(row["created_at_utc"])),
         retracted_at_utc=datetime.fromisoformat(str(retracted)) if retracted else None,
     )

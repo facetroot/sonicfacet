@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sonicfacet"
-version = "0.2.0.dev0"
+version = "0.3.0.dev0"
 description = "Local-first engine for understanding, representing, and evolving musical taste."
 readme = "README.md"
 license = "Apache-2.0"

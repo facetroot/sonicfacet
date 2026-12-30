@@ -9,7 +9,13 @@ from datetime import UTC, datetime, timedelta
 
 from sonicfacet.analytics.metadata import compute_metadata
 from sonicfacet.domain.events import IdentityStatus, ListeningEvent
-from sonicfacet.domain.feedback import OverrideDirection, OverrideTarget, UserOverride
+from sonicfacet.domain.feedback import (
+    OverrideDirection,
+    OverrideTarget,
+    UserContext,
+    UserFeedback,
+    UserOverride,
+)
 from sonicfacet.domain.metadata import MetadataCoverage, MetadataRecord, MetadataSignal
 from sonicfacet.domain.profile import (
     DEFAULT_RECURRENCE_LIMIT,
@@ -82,6 +88,9 @@ def build_profile(
     track_limit: int = DEFAULT_TRACK_LIMIT,
     recurrence_limit: int = DEFAULT_RECURRENCE_LIMIT,
     overrides: Sequence[UserOverride] = (),
+    feedback: Sequence[UserFeedback] = (),
+    contexts: Sequence[UserContext] = (),
+    context_id: int | None = None,
     metadata_records: Sequence[MetadataRecord] = (),
     metadata_coverage: MetadataCoverage | None = None,
     metadata_signals: Sequence[MetadataSignal] = (),
@@ -102,11 +111,39 @@ def build_profile(
     """
     if artist_limit < 0 or track_limit < 0 or recurrence_limit < 0:
         raise ValueError("profile limits must be non-negative")
+    if context_id is not None and context_id < 1:
+        raise ValueError("context_id must be a positive integer or None")
+
+    active_contexts = tuple(
+        sorted(
+            (context for context in contexts if context.is_active),
+            key=lambda context: context.context_id,
+        )
+    )
+    if context_id is not None and all(
+        context.context_id != context_id for context in active_contexts
+    ):
+        raise ValueError("selected context is not an active context")
 
     active_overrides = tuple(
         sorted(
-            (override for override in overrides if override.is_active),
+            (
+                override
+                for override in overrides
+                if override.is_active
+                and _declaration_visible_in_context(override.context_id, context_id)
+            ),
             key=lambda override: override.override_id,
+        )
+    )
+    active_feedback = tuple(
+        sorted(
+            (
+                item
+                for item in feedback
+                if item.is_active and _declaration_visible_in_context(item.context_id, context_id)
+            ),
+            key=lambda item: item.feedback_id,
         )
     )
     exclusions = tuple(
@@ -203,6 +240,9 @@ def build_profile(
         windows=tuple(windows),
         coverage=coverage,
         overrides=active_overrides,
+        feedback=active_feedback,
+        contexts=active_contexts,
+        context_id=context_id,
         metadata_coverage=resolved_metadata_coverage,
         metadata_signals=resolved_metadata_signals,
         recurrence_limit=recurrence_limit,
@@ -300,6 +340,15 @@ def _build_recurrence(
         for _, _, normalized_artist, periods, entry in selected
     )
     return recurrences, truncated
+
+
+def _declaration_visible_in_context(
+    declaration_context_id: int | None,
+    selected_context_id: int | None,
+) -> bool:
+    if declaration_context_id is None:
+        return True
+    return selected_context_id is not None and declaration_context_id == selected_context_id
 
 
 def _is_excluded(

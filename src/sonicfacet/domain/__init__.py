@@ -1,10 +1,24 @@
 """Pure domain models and functions; no I/O or external dependencies."""
 
+from sonicfacet.domain.discovery import (
+    Candidate,
+    CandidateCatalog,
+    DiscoveryCaveat,
+    DiscoveryMode,
+    DiscoveryResult,
+    Recommendation,
+    RecommendationEvidence,
+)
 from sonicfacet.domain.events import IdentityStatus, ListeningEvent
 from sonicfacet.domain.feedback import (
+    ContextDraft,
+    FeedbackDraft,
+    FeedbackKind,
     OverrideDirection,
     OverrideDraft,
     OverrideTarget,
+    UserContext,
+    UserFeedback,
     UserOverride,
 )
 from sonicfacet.domain.insights import (
@@ -26,6 +40,8 @@ from sonicfacet.domain.metadata import (
     MetadataSignal,
 )
 from sonicfacet.domain.profile import (
+    ArtistRecurrence,
+    DiversitySummary,
     EvidenceSummary,
     PreferenceSignal,
     ProfileCoverage,
@@ -34,8 +50,56 @@ from sonicfacet.domain.profile import (
     TasteProfile,
     WindowProfile,
 )
+from sonicfacet.domain.prospective import (
+    DiscoveryExposure,
+    DiscoveryExposureDraft,
+    ProspectiveFeedback,
+    ProspectiveFeedbackDraft,
+    ProspectiveFeedbackKind,
+    ProspectiveReport,
+)
+from sonicfacet.domain.timeline import (
+    LifecycleSignal,
+    LifecycleStatus,
+    TimelineCaveat,
+    TimelineCoverage,
+    TimelineInsight,
+    TimelineInsightKind,
+    TimelinePeriod,
+    TimelineReport,
+    TimelineSignal,
+)
 
 __all__ = [
+    "ArtistRecurrence",
+    "Candidate",
+    "CandidateCatalog",
+    "ContextDraft",
+    "DiscoveryCaveat",
+    "DiscoveryExposure",
+    "DiscoveryExposureDraft",
+    "DiscoveryMode",
+    "DiscoveryResult",
+    "DiversitySummary",
+    "FeedbackDraft",
+    "FeedbackKind",
+    "LifecycleSignal",
+    "LifecycleStatus",
+    "ProspectiveFeedback",
+    "ProspectiveFeedbackDraft",
+    "ProspectiveFeedbackKind",
+    "ProspectiveReport",
+    "Recommendation",
+    "RecommendationEvidence",
+    "TimelineCaveat",
+    "TimelineCoverage",
+    "TimelineInsight",
+    "TimelineInsightKind",
+    "TimelinePeriod",
+    "TimelineReport",
+    "TimelineSignal",
+    "UserContext",
+    "UserFeedback",
     "EvidenceSummary",
     "IdentityStatus",
     "Insight",

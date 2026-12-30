@@ -1,6 +1,6 @@
-# Usage guide — v0.2 developer preview
+# Usage guide — v0.3 developer preview
 
-Status: describes the v0.2.0.dev0 (Understand + Discover baselines) Core SDK, CLI and storage behavior. The v0.1.0rc1 release candidate remains the last tagged/publishable revision until v0.2 is reviewed; see the [release checklist](RELEASE_CHECKLIST.md).
+Status: describes the v0.3.0.dev0 (Evolve baselines) Core SDK, CLI and storage behavior. v0.1.0rc1 and v0.2/v0.3 development revisions are not published yet; see the [release checklist](RELEASE_CHECKLIST.md).
 
 All examples use synthetic fixtures. Never commit personal listening history, exports, overrides, metadata, catalogs or database files. Keep private data in ignored local paths such as `.local/` or outside the repository.
 
@@ -26,26 +26,41 @@ The default database path is `~/.local/share/sonicfacet/sonicfacet.db` (or `$XDG
 bash examples/cli_quickstart.sh
 uv run python examples/sdk_quickstart.py
 bash examples/v0_2_quickstart.sh
+bash examples/v0_3_quickstart.sh
 ```
 
-The v0.2 walkthrough adds metadata enrichment, richer profile/insights, discovery, similarity and evaluation. All examples use synthetic fixtures and temporary directories.
+The v0.2 walkthrough adds metadata enrichment, richer profile/insights, discovery, similarity and evaluation. The v0.3 walkthrough adds timeline/lifecycle, contexts, structured feedback, opt-in prospective feedback and regression comparison. All examples use synthetic fixtures and temporary directories.
 
 ## CLI
 
 ```text
 sonicfacet import <file> --source <name> [--db PATH] [--json]
 sonicfacet enrich <file> --source manual_json [--db PATH] [--json]
-sonicfacet profile [--db PATH] [--json]
-sonicfacet insights [--db PATH] [--json]
+sonicfacet profile [--context TEXT] [--db PATH] [--json]
+sonicfacet insights [--context TEXT] [--db PATH] [--json]
+sonicfacet timeline [--days N] [--periods N] [--context TEXT] [--db PATH] [--json]
 sonicfacet override add --target {artist,track} --direction {affinity,exclusion} \
-    --artist TEXT [--track TEXT] [--start ISO8601] [--end ISO8601] [--db PATH] [--json]
+    --artist TEXT [--track TEXT] [--start ISO8601] [--end ISO8601] [--context TEXT] [--db PATH] [--json]
 sonicfacet override list [--all] [--db PATH] [--json]
 sonicfacet override remove <override_id> [--db PATH] [--json]
-sonicfacet discover <catalog.json> [--limit N] [--db PATH] [--json]
-sonicfacet similar <catalog.json> --artist TEXT --track TEXT [--limit N] [--db PATH] [--json]
-sonicfacet evaluate <catalog.json> --labels <labels.json> [--k N] [--db PATH] [--json]
+sonicfacet context add --name TEXT [--description TEXT] [--db PATH] [--json]
+sonicfacet context list [--all] [--db PATH] [--json]
+sonicfacet context remove <context_id> [--db PATH] [--json]
+sonicfacet feedback add --target {artist,track} --kind {preference_shift,revisit,avoid,note_tag} \
+    --artist TEXT [--track TEXT] [--tag TAG ...] [--note TEXT] [--context TEXT] [--db PATH] [--json]
+sonicfacet feedback list [--all] [--db PATH] [--json]
+sonicfacet feedback remove <feedback_id> [--db PATH] [--json]
+sonicfacet discover <catalog.json> [--limit N] [--context TEXT] [--record-exposure] [--db PATH] [--json]
+sonicfacet similar <catalog.json> --artist TEXT --track TEXT [--limit N] [--context TEXT] [--record-exposure] [--db PATH] [--json]
+sonicfacet evaluate <catalog.json> --labels <labels.json> [--k N] [--context TEXT] [--db PATH] [--json]
+sonicfacet prospective feedback add --exposure-id N --kind {relevant,not_relevant,later,note} \
+    [--note TEXT] [--context TEXT] [--db PATH] [--json]
+sonicfacet prospective feedback list [--all] [--db PATH] [--json]
+sonicfacet prospective feedback remove <feedback_id> [--db PATH] [--json]
+sonicfacet prospective report [--db PATH] [--json]
 sonicfacet export <path> [--db PATH] [--json]
 sonicfacet restore <path> [--db PATH] [--json]
+sonicfacet regress --before <db> --after <db> [--json]
 ```
 
 Supported listening-history `--source` adapters:
@@ -73,10 +88,12 @@ The report shows the batch ID, total/accepted/rejected/duplicate counts, identit
 uv run sonicfacet profile --db .local/demo.db
 ```
 
-`profile` derives and persists a snapshot (`profile-baseline-v3`, profile schema `3`). Windows are anchored to the newest stored event, not wall-clock time:
+`profile` derives and persists a snapshot (`profile-baseline-v4`, profile schema `4`). Windows are anchored to the newest stored event, not wall-clock time:
 
 - `all_time`, `90d`, `1y` include both endpoints;
 - `previous_90d` and `previous_1y` are previous comparable periods, half-open `[start, end)`, so boundary events are not double-counted.
+
+`--context NAME` selects an explicit context view: global declarations (`context_id` absent) plus declarations tagged with that context are applied and listed in the snapshot; declarations from other contexts are ignored. Raw listening events are never reclassified by contexts.
 
 Each window reports observation counts (plays, distinct UTC days, first/last play), active UTC days, plays per active day, share-based diversity summaries (top artist, top 5 artists, top track) and truncated top signals. The profile also lists recurring artists present in at least two recent/previous windows. Plays are still not endorsement; there are no numeric affinity weights or calibrated confidence. Unsupported dimensions (`style`, `sound`, `vocal_traits`, `musical_structure`, `subjective_emotional_expression`, `exploration_preference`) remain explicitly unknown unless declared metadata supplies permitted values. `--json` prints the complete snapshot including evidence, metadata coverage and limitations.
 
@@ -86,7 +103,7 @@ Each window reports observation counts (plays, distinct UTC days, first/last pla
 uv run sonicfacet insights --db .local/demo.db
 ```
 
-Insights derive from the same deterministic profile inputs and cite evidence references and caveats (`insights-baseline-v2`). Current kinds: coverage summary, top artist share, most repeated track, recent-versus-all-time comparison, listening repetition pattern, diversity summary, recent-versus-previous 90-day comparison and recurring artists. Weak or sparse cases are labeled through caveats such as `identity_uncertainty`, `single_play_evidence`, `previous_window_empty`, `previous_window_sparse` or `no_recurring_artists`.
+Insights derive from the same deterministic profile inputs and cite evidence references and caveats (`insights-baseline-v3`). Current kinds: coverage summary, top artist share, most repeated track, recent-versus-all-time comparison, listening repetition pattern, diversity summary, recent-versus-previous 90-day comparison, recurring artists and (when explicit feedback is present in the selected view) explicit feedback summary. Weak or sparse cases are labeled through caveats such as `identity_uncertainty`, `single_play_evidence`, `previous_window_empty`, `previous_window_sparse` or `no_recurring_artists`.
 
 ### Metadata enrichment (local, opt-in)
 
@@ -115,6 +132,37 @@ Discovery reads a local candidate catalog file (schema version `1`) with catalog
 
 `evaluate` compares the proposed ranking with a popularity-only baseline using explicit relevance labels (`{"schema_version": 1, "relevant_candidate_ids": [...]}`). It reports precision@k, recall@k, nDCG@k, artist/genre diversity and novel share plus limitations. Labels are explicit user/evaluation input, never inferred from listens; synthetic metrics are not proof of real-world quality.
 
+### Timeline and observable lifecycle labels
+
+```sh
+uv run sonicfacet timeline --periods 8 --days 90 --db .local/demo.db
+uv run sonicfacet timeline --periods 4 --days 90 --context Work --db .local/demo.db
+```
+
+`timeline` derives anchored non-overlapping periods from the newest included event: period 0 is `[anchor - days, anchor]` inclusive and earlier periods are half-open, so boundary events are not double-counted. Events older than the configured period range are reported as `events_outside_periods`. Output (`timeline-baseline-v1`) includes per-period event/active-day/artist/track counts and bounded top signals, plus lifecycle labels using explicit presence/count rules (`lifecycle-presence-v1`):
+
+- `emerging`: present only in the latest period;
+- `recurring`: present in the latest and at least one previous period, below the long-running threshold;
+- `long_running`: present in the latest and enough periods (`max(2, ceil(period_count/2))`);
+- `temporary`: present in exactly one previous period and absent latest;
+- `dormant`: present in two or more previous periods and absent latest.
+
+Labels describe observable listening presence, never inner states or emotion. Timeline is derived on demand, not persisted. Sparse periods, truncation, identity uncertainty and out-of-range events produce explicit caveats.
+
+### Contexts and structured feedback
+
+```sh
+uv run sonicfacet context add --name Work --description "Focus sessions" --db .local/demo.db
+uv run sonicfacet feedback add --target artist --kind note_tag \
+  --artist Alpha --tag focus --note "Local private note" --context Work --db .local/demo.db
+uv run sonicfacet feedback list --db .local/demo.db
+uv run sonicfacet feedback remove 1 --db .local/demo.db
+```
+
+Contexts are explicit user-named declarations with optional description; duplicate normalized names are rejected. Contexts only scope declarations: feedback and overrides can carry `--context NAME`; default views apply global declarations only, while `--context NAME` applies global plus that context's declarations. Contexts and feedback are soft-retracted, preserved across recomputation/export/restore and never mutate raw events.
+
+Structured feedback kinds: `preference_shift`, `revisit`, `avoid`, `note_tag`. `note_tag` requires at least one `--tag` or a note. Optional notes are capped at 500 characters, kept locally, never interpreted automatically or sent externally; summaries report counts/kinds/contexts without reproducing note text. Feedback never fabricates plays, evidence or numeric affinity weights.
+
 ### Overrides
 
 ```sh
@@ -127,7 +175,23 @@ uv run sonicfacet override remove 1 --db .local/demo.db
 - `exclusion` removes matching events from profile calculations; `--target artist` matches by normalized artist and `--target track` requires `--track` and matches normalized artist + track. Optional `--start`/`--end` (timezone-aware ISO 8601) scope the exclusion to a UTC interval. Discovery treats active exclusions as hard filters regardless of time scope.
 - `affinity` is recorded as an explicit user declaration alongside the profile without fabricating plays, weights or evidence.
 - `remove` is a soft retraction: the override stays stored with `retracted_at_utc` set, is excluded from active calculations, and is visible with `override list --all`.
+- `--context NAME` tags the override to an explicit context; it applies only in that context view plus global-override scope. Discovery treats active exclusions as hard filters regardless of time/context scope.
 - Re-run `profile` after changing overrides; snapshots record the active overrides used.
+
+### Opt-in prospective feedback and regression monitoring
+
+```sh
+uv run sonicfacet discover examples/fixtures/synthetic_catalog.json --limit 2 \
+  --record-exposure --db .local/demo.db --json
+uv run sonicfacet prospective feedback add --exposure-id 1 --kind relevant --db .local/demo.db
+uv run sonicfacet prospective feedback list --db .local/demo.db
+uv run sonicfacet prospective report --db .local/demo.db
+uv run sonicfacet regress --before .local/demo.db --after .local/restored.db
+```
+
+`--record-exposure` is explicit opt-in: it stores local exposure records (candidate/rank/mode/algorithm/catalog provenance/time) and outputs `exposure_ids` in JSON; no background or network collection exists. Prospective feedback kinds are `relevant`, `not_relevant`, `later`, `note`, optionally tied to a context/note and soft-retracted. `prospective report` (`prospective-evaluation-v1`) summarizes exposures, responded exposures, response rate, active feedback counts and relevant share with limitations: local opt-in only, small samples are not statistical proof, and labels are never inferred from listens.
+
+`regress` (`regression-check-v1`) compares profiles derived from two local stores and reports schema/algorithm changes, event and exclusion deltas, per-window event/top-artist changes, metadata signal changes, whether overrides were preserved and plain-language explanations. It detects changes; it is not a quality score.
 
 ### Export and restore
 
@@ -136,16 +200,16 @@ uv run sonicfacet export .local/private-export.json --db .local/demo.db
 uv run sonicfacet restore .local/private-export.json --db .local/restored.db
 ```
 
-`export` writes a complete private JSON bundle (export schema `2`) containing import batches, events with provenance and identity status, overrides (including retracted ones), profile snapshots and metadata records with provenance. The file is written atomically with owner-only permissions (`0600`). It contains personal listening data: never share or commit it.
+`export` writes a complete private JSON bundle (export schema `3`) containing import batches, events with provenance and identity status, overrides/contexts/feedback (including retracted ones), profile snapshots, metadata records, discovery exposures and prospective feedback. The file is written atomically with owner-only permissions (`0600`). It contains personal listening data and local notes: never share or commit it.
 
-`restore` validates the bundle (maximum 512 MiB) and applies it transactionally and idempotently. Restore accepts schema `1` (v0.1) bundles as well as schema `2`; missing metadata defaults to empty. Repeating the same restore skips existing records. Restoring into a non-empty store adds missing records and remaps batch, override and snapshot references to existing IDs where records already exist.
+`restore` validates the bundle (maximum 512 MiB) and applies it transactionally and idempotently. Restore accepts schemas `1` (v0.1), `2` (v0.2) and `3` (v0.3); missing newer fields default empty. Repeating the same restore skips existing records. Restoring into a non-empty store adds missing records and remaps batch, override and snapshot references to existing IDs where records already exist.
 
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `2` | Invalid input or validation failure (including invalid override input, limits, labels referencing missing candidates and missing override ID) |
+| `2` | Invalid input or validation failure (including invalid declaration/context input, limits, unknown context/exposure, labels referencing missing candidates and missing IDs) |
 | `3` | Unreadable, malformed or unsupported source/export/catalog/metadata/label file |
 | `4` | Storage or migration failure |
 | `1` | Unexpected failure |
@@ -208,14 +272,15 @@ Public modules:
 
 | Module | Main entry points |
 |---|---|
-| `sonicfacet.domain` | event, profile, insight, override, metadata and discovery models |
+| `sonicfacet.domain` | event, profile, insight, override/context/feedback, metadata, discovery, timeline and prospective models |
 | `sonicfacet.ingestion` | `CanonicalJsonAdapter`, `GenericCsvAdapter`, `LastfmCsvAdapter`, `import_file`, `import_file_to_store` |
 | `sonicfacet.identity` | `normalize_name`, `resolve_identities` |
-| `sonicfacet.analytics` | `build_profile`, `build_insights` |
+| `sonicfacet.analytics` | `build_profile`, `build_insights`, `build_timeline` |
 | `sonicfacet.metadata` | `load_manual_metadata_file`, `make_metadata_record`, `resolve_seed_genres` |
-| `sonicfacet.feedback` | `create_override` |
+| `sonicfacet.feedback` | `create_override`, `create_context`, `create_feedback` |
 | `sonicfacet.discovery` | `load_catalog_file`, `discover`, `find_similar` |
-| `sonicfacet.evaluation` | `load_evaluation_labels_file`, `evaluate_discovery` |
+| `sonicfacet.evaluation` | `load_evaluation_labels_file`, `evaluate_discovery`, `build_prospective_report`, `compare_profiles` |
+| `sonicfacet.prospective` | `record_exposures`, `record_prospective_feedback` |
 | `sonicfacet.storage` | `SqliteStore`, `connect`, `migrate`, store protocols |
 | `sonicfacet.export` | `build_export`, `export_to_file`, `restore_from_file`, export models |
 | `sonicfacet.errors` | `SonicFacetError` hierarchy: `ValidationError`, `SourceFormatError`, `IdentityResolutionError`, `StorageError`, `MigrationError` |
@@ -223,16 +288,19 @@ Public modules:
 
 `sonicfacet` is importable as a package, and `python -m sonicfacet` runs the same CLI entry point.
 
-## Known limitations (v0.2)
+## Known limitations (v0.3)
 
-- Profile and insights remain deterministic evidence baselines; no numeric affinity weights, calibrated confidence, acoustic analysis, embeddings or LLM inference.
+- Profile/insights/timeline remain deterministic evidence baselines; no numeric affinity weights, calibrated confidence, acoustic analysis, embeddings or LLM inference.
+- Timeline periods are anchored sliding windows only (not UTC calendar periods) and are derived, not persisted; temporary/enduring labels are observable presence rules, not psychological states.
+- Contexts scope declarations only; listening events are never tagged or reclassified. Default views apply global declarations only, while selected context views apply global plus that context's declarations.
+- Optional feedback notes are local-only plain text without interpretation or semantic search; prospective report samples are descriptive and small samples are not statistical proof.
 - Metadata is limited to the local `manual_json` provider. Live MusicBrainz/Last.fm metadata, automatic catalog enrichment and Spotify/Apple Music integrations are not implemented; source terms review remains pending where applicable.
-- Discovery uses local candidate catalog files with synthetic/authorized provenance only. There is no live catalog, audio playback/fetching, feedback capture or learned ranking; evaluation labels must be explicit and prospective validation is still required.
+- Discovery uses local candidate catalog files with synthetic/authorized provenance only. There is no live catalog, audio playback/fetching or learned ranking; evaluation labels must be explicit and prospective validation is still required.
 - Basic genre/style matching depends on optional metadata coverage; missing dimensions remain unknown and cause caveats rather than guesses.
 - Time windows are anchored to the newest event; day boundaries are UTC. Identity resolution still uses valid MBIDs and normalized names only, with conflicting MBIDs flagged ambiguous.
 - Last.fm recent-tracks CSV support remains experimental while terms review is pending.
 - Recommendation, Similar to This and discovery here are small explainable baselines, not proof of real-world quality; the REST API, TypeScript SDK and reference application are later milestones.
-- There is no deletion command yet; exports contain all locally stored personal data and should be protected like the database itself.
+- There is no hard-deletion command yet; exports contain all locally stored personal data/notes and should be protected like the database itself.
 
 ## Development checks
 

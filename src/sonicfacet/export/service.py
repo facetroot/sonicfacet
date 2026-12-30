@@ -14,9 +14,13 @@ from pydantic import ValidationError as PydanticValidationError
 
 from sonicfacet import __version__
 from sonicfacet.domain.events import ListeningEvent
-from sonicfacet.domain.feedback import UserOverride
+from sonicfacet.domain.feedback import UserContext, UserFeedback, UserOverride
 from sonicfacet.domain.metadata import MetadataRecord
 from sonicfacet.domain.profile import ProfileSnapshot
+from sonicfacet.domain.prospective import (
+    DiscoveryExposure,
+    ProspectiveFeedback,
+)
 from sonicfacet.errors import SourceFormatError
 from sonicfacet.export.models import (
     EXPORT_SCHEMA_VERSION,
@@ -44,6 +48,18 @@ class ExportStore(Protocol):
     def list_profile_snapshots(self) -> tuple[ProfileSnapshot, ...]: ...
 
     def list_metadata_records(self) -> tuple[MetadataRecord, ...]: ...
+
+    def list_contexts(self, *, include_retracted: bool = False) -> tuple[UserContext, ...]: ...
+
+    def list_feedback(self, *, include_retracted: bool = False) -> tuple[UserFeedback, ...]: ...
+
+    def list_discovery_exposures(self) -> tuple[DiscoveryExposure, ...]: ...
+
+    def list_prospective_feedback(
+        self,
+        *,
+        include_retracted: bool = False,
+    ) -> tuple[ProspectiveFeedback, ...]: ...
 
     def restore_export(self, bundle: ExportBundle) -> RestoreReport: ...
 
@@ -85,6 +101,10 @@ def build_export(
         for snapshot in store.list_profile_snapshots()
     )
     metadata_records = store.list_metadata_records()
+    contexts = store.list_contexts(include_retracted=True)
+    user_feedback = store.list_feedback(include_retracted=True)
+    discovery_exposures = store.list_discovery_exposures()
+    prospective_feedback = store.list_prospective_feedback(include_retracted=True)
     return ExportBundle(
         schema_version=EXPORT_SCHEMA_VERSION,
         exported_at_utc=timestamp,
@@ -94,6 +114,10 @@ def build_export(
         overrides=overrides,
         profile_snapshots=snapshots,
         metadata_records=metadata_records,
+        contexts=contexts,
+        user_feedback=user_feedback,
+        discovery_exposures=discovery_exposures,
+        prospective_feedback=prospective_feedback,
     )
 
 

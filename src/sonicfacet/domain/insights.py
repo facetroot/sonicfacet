@@ -13,8 +13,8 @@ from pydantic import BaseModel, ConfigDict
 
 from sonicfacet.domain.profile import ProfileCoverage
 
-INSIGHTS_SCHEMA_VERSION = "2"
-INSIGHTS_ALGORITHM_VERSION = "insights-baseline-v2"
+INSIGHTS_SCHEMA_VERSION = "3"
+INSIGHTS_ALGORITHM_VERSION = "insights-baseline-v3"
 
 
 class InsightKind(StrEnum):
@@ -26,6 +26,7 @@ class InsightKind(StrEnum):
     ARTIST_RECURRENCE = "artist_recurrence"
     DIVERSITY_SUMMARY = "diversity_summary"
     REPETITION_PATTERN = "repetition_pattern"
+    FEEDBACK_SUMMARY = "feedback_summary"
 
 
 class InsightCaveat(StrEnum):

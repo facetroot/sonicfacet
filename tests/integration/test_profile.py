@@ -26,7 +26,7 @@ def _profile_events() -> tuple[ListeningEvent, ...]:
 def test_profile_windows_anchor_to_latest_event() -> None:
     profile = build_profile(_profile_events())
 
-    assert profile.schema_version == "3"
+    assert profile.schema_version == "4"
     assert profile.algorithm_version == PROFILE_ALGORITHM_VERSION
     assert profile.anchor_utc == datetime(2026, 6, 30, 12, 0, tzinfo=UTC)
     assert [window.name for window in profile.windows] == [

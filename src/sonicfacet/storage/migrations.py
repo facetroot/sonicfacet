@@ -127,4 +127,72 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        5,
+        (
+            """
+            CREATE TABLE context (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                normalized_name TEXT NOT NULL UNIQUE,
+                description TEXT,
+                created_at_utc TEXT NOT NULL,
+                retracted_at_utc TEXT
+            )
+            """,
+            """
+            ALTER TABLE user_override ADD COLUMN context_id INTEGER
+            """,
+            """
+            CREATE TABLE user_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_type TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                artist TEXT NOT NULL,
+                track TEXT,
+                normalized_artist TEXT NOT NULL,
+                normalized_track TEXT,
+                tags_json TEXT NOT NULL,
+                note TEXT,
+                context_id INTEGER,
+                created_at_utc TEXT NOT NULL,
+                retracted_at_utc TEXT
+            )
+            """,
+            """
+            CREATE INDEX idx_user_feedback_context
+                ON user_feedback(context_id)
+            """,
+            """
+            CREATE TABLE discovery_exposure (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                candidate_id TEXT NOT NULL,
+                artist TEXT NOT NULL,
+                track TEXT NOT NULL,
+                mode TEXT NOT NULL,
+                rank INTEGER NOT NULL,
+                algorithm_version TEXT NOT NULL,
+                catalog_source TEXT NOT NULL,
+                catalog_license TEXT NOT NULL,
+                profile_algorithm_version TEXT NOT NULL,
+                shown_at_utc TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE prospective_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                exposure_id INTEGER NOT NULL REFERENCES discovery_exposure(id),
+                kind TEXT NOT NULL,
+                note TEXT,
+                context_id INTEGER,
+                created_at_utc TEXT NOT NULL,
+                retracted_at_utc TEXT
+            )
+            """,
+            """
+            CREATE INDEX idx_prospective_feedback_exposure
+                ON prospective_feedback(exposure_id)
+            """,
+        ),
+    ),
 )

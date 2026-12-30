@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from sonicfacet.domain.insights import (
     INSIGHTS_ALGORITHM_VERSION,
     INSIGHTS_SCHEMA_VERSION,
@@ -37,6 +39,8 @@ def build_insights(profile: TasteProfile) -> InsightReport:
         if recent is not None and previous is not None:
             insights.append(_period_comparison_insight(recent, previous))
         insights.append(_recurrence_insight(profile))
+    if profile.feedback:
+        insights.append(_feedback_summary_insight(profile))
 
     return InsightReport(
         schema_version=INSIGHTS_SCHEMA_VERSION,
@@ -312,6 +316,28 @@ def _period_comparison_insight(recent: WindowProfile, previous: WindowProfile) -
         windows=("previous_90d", "90d"),
         evidence_refs=tuple(evidence_refs),
         caveats=tuple(caveats),
+    )
+
+
+def _feedback_summary_insight(profile: TasteProfile) -> Insight:
+    kind_counts = Counter(item.kind.value for item in profile.feedback)
+    kinds = ", ".join(f"{kind}={count}" for kind, count in sorted(kind_counts.items()))
+    context_ids = sorted(
+        {item.context_id for item in profile.feedback if item.context_id is not None}
+    )
+    contexts = ", ".join(str(context_id) for context_id in context_ids) or "none"
+    description = (
+        f"{len(profile.feedback)} explicit feedback declaration(s): {kinds or 'none'}; "
+        f"contexts: {contexts}. Declarations are kept separate from inferred evidence "
+        "and note text is not interpreted."
+    )
+    return Insight(
+        kind=InsightKind.FEEDBACK_SUMMARY,
+        title="Explicit feedback summary",
+        description=description,
+        windows=tuple(window.name for window in profile.windows),
+        evidence_refs=("profile.feedback", "profile.contexts"),
+        caveats=(),
     )
 
 
