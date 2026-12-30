@@ -82,6 +82,37 @@ def test_generic_csv_import_report() -> None:
     assert result.events[0].source_event_id == "evt-1"
 
 
+def test_identity_resolution_flags_mbid_conflicts() -> None:
+    result = import_file(FIXTURES / "synthetic_identity.json", CanonicalJsonAdapter())
+    report = result.report
+
+    assert report.accepted == 6
+    assert report.rejected == 0
+    assert report.duplicates == 0
+    assert report.identity_status_counts == {"resolved": 1, "ambiguous": 4, "unresolved": 1}
+    assert report.mbid_coverage == {"artist_mbid": 5, "album_mbid": 1, "track_mbid": 5}
+
+    reasons = {
+        (event.raw_artist, event.raw_track): event.identity_reason for event in result.events
+    }
+    assert reasons[("Case Artist", "Song One")] == "conflicting_track_mbids"
+    assert reasons[("CASE ARTIST", "song one")] == "conflicting_track_mbids"
+    assert reasons[("Artist Variant", "Song Two")] == "conflicting_artist_mbids"
+    assert reasons[("Artist  Variant", "Other")] == "conflicting_artist_mbids"
+    assert reasons[("Solo Artist", "Song Three")] == "track_mbid_present"
+    assert reasons[("No Id Artist", "Song Four")] == "missing_track_mbid"
+
+
+def test_normalization_groups_name_variants() -> None:
+    result = import_file(FIXTURES / "synthetic_identity.json", CanonicalJsonAdapter())
+    first, second = result.events[0], result.events[1]
+
+    assert first.normalized_artist == second.normalized_artist == "case artist"
+    assert first.normalized_track == second.normalized_track == "song one"
+    third, fourth = result.events[2], result.events[3]
+    assert third.normalized_artist == fourth.normalized_artist == "artist variant"
+
+
 def test_lastfm_csv_import_report() -> None:
     result = import_file(FIXTURES / "synthetic_lastfm.csv", LastfmCsvAdapter())
     report = result.report

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "events": [
+    {
+      "timestamp": "2026-03-01T10:00:00Z",
+      "artist": "Case Artist",
+      "track": "Song One",
+      "artist_mbid": "a0000000-0000-4000-8000-000000000001",
+      "track_mbid": "b0000000-0000-4000-8000-000000000001"
+    },
+    {
+      "timestamp": "2026-03-01T10:01:00Z",
+      "artist": "CASE ARTIST",
+      "track": "song one",
+      "artist_mbid": "a0000000-0000-4000-8000-000000000001",
+      "track_mbid": "b0000000-0000-4000-8000-000000000002"
+    },
+    {
+      "timestamp": "2026-03-01T10:02:00Z",
+      "artist": "Artist Variant",
+      "track": "Song Two",
+      "artist_mbid": "a0000000-0000-4000-8000-000000000002",
+      "track_mbid": "b0000000-0000-4000-8000-000000000003"
+    },
+    {
+      "timestamp": "2026-03-01T10:03:00Z",
+      "artist": "Artist  Variant",
+      "track": "Other",
+      "artist_mbid": "a0000000-0000-4000-8000-000000000003",
+      "track_mbid": "b0000000-0000-4000-8000-000000000004"
+    },
+    {
+      "timestamp": "2026-03-01T10:04:00Z",
+      "artist": "Solo Artist",
+      "track": "Song Three",
+      "artist_mbid": "a0000000-0000-4000-8000-000000000004",
+      "album_mbid": "c0000000-0000-4000-8000-000000000001",
+      "track_mbid": "b0000000-0000-4000-8000-000000000005"
+    },
+    {
+      "timestamp": "2026-03-01T10:05:00Z",
+      "artist": "No Id Artist",
+      "track": "Song Four"
+    }
+  ]
+}

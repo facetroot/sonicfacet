@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sonicfacet.domain.events import IdentityStatus, ListeningEvent
 from sonicfacet.errors import SourceFormatError
 from sonicfacet.identity.normalization import normalize_name
+from sonicfacet.identity.resolution import resolve_identities
 from sonicfacet.ingestion.base import RawRecord, RawRowError, SourceAdapter
 from sonicfacet.ingestion.idempotency import compute_idempotency_key
 
@@ -50,6 +51,7 @@ class ImportReport(BaseModel):
     rejected: int = Field(ge=0)
     duplicates: int = Field(ge=0)
     identity_status_counts: dict[str, int]
+    mbid_coverage: dict[str, int]
     issues: tuple[ImportIssue, ...]
 
 
@@ -85,7 +87,6 @@ def import_file(
     events: list[ListeningEvent] = []
     issues: list[ImportIssue] = []
     seen_keys: set[str] = set()
-    status_counts = {status.value: 0 for status in IdentityStatus}
     total_rows = accepted = rejected = duplicates = 0
 
     try:
@@ -147,12 +148,23 @@ def import_file(
 
             seen_keys.add(event.idempotency_key)
             accepted += 1
-            status_counts[event.identity_status.value] += 1
             events.append(event)
     except SourceFormatError:
         raise
     except OSError as exc:
         raise SourceFormatError(f"cannot read input file: {exc}") from exc
+
+    resolved_events = resolve_identities(events)
+    status_counts = {status.value: 0 for status in IdentityStatus}
+    mbid_coverage = {"artist_mbid": 0, "album_mbid": 0, "track_mbid": 0}
+    for resolved_event in resolved_events:
+        status_counts[resolved_event.identity_status.value] += 1
+        if resolved_event.artist_mbid is not None:
+            mbid_coverage["artist_mbid"] += 1
+        if resolved_event.album_mbid is not None:
+            mbid_coverage["album_mbid"] += 1
+        if resolved_event.track_mbid is not None:
+            mbid_coverage["track_mbid"] += 1
 
     report = ImportReport(
         source=adapter.source_name,
@@ -162,9 +174,10 @@ def import_file(
         rejected=rejected,
         duplicates=duplicates,
         identity_status_counts=status_counts,
+        mbid_coverage=mbid_coverage,
         issues=tuple(issues),
     )
-    return ImportResult(events=tuple(events), report=report)
+    return ImportResult(events=resolved_events, report=report)
 
 
 def _build_event(record: RawRecord, adapter: SourceAdapter) -> ListeningEvent | tuple[str, str]:

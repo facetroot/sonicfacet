@@ -114,6 +114,10 @@ def _print_report(batch_id: int, report: ImportReport) -> None:
         f"{status}={count}" for status, count in report.identity_status_counts.items()
     )
     print(f"identity: {counts}")
+    coverage = ", ".join(
+        f"{name}={count}/{report.accepted}" for name, count in report.mbid_coverage.items()
+    )
+    print(f"mbid coverage: {coverage}")
     if not report.issues:
         return
     print("issues:")
