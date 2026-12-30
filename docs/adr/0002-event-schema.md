@@ -1,6 +1,6 @@
 # ADR 0002 — Minimum listening event schema and idempotent import (proposal)
 
-- Status: proposed (awaiting maintainer approval)
+- Status: accepted (approved by maintainer 2026-12-30)
 - Date: 2026-12-30
 
 ## Context
