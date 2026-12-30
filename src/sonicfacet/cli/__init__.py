@@ -22,6 +22,7 @@ from sonicfacet.errors import (
     StorageError,
     ValidationError,
 )
+from sonicfacet.export import RestoreReport, export_to_file, restore_from_file
 from sonicfacet.feedback import create_override
 from sonicfacet.ingestion import (
     CanonicalJsonAdapter,
@@ -107,6 +108,22 @@ def build_parser() -> argparse.ArgumentParser:
     remove_parser.add_argument("override_id", type=int)
     remove_parser.add_argument("--db", type=Path, default=None)
     remove_parser.add_argument("--json", action="store_true", dest="json_output")
+
+    export_parser = subparsers.add_parser(
+        "export",
+        help="write a complete private JSON export of the local store",
+    )
+    export_parser.add_argument("path", type=Path)
+    export_parser.add_argument("--db", type=Path, default=None)
+    export_parser.add_argument("--json", action="store_true", dest="json_output")
+
+    restore_parser = subparsers.add_parser(
+        "restore",
+        help="restore a private export JSON file idempotently",
+    )
+    restore_parser.add_argument("path", type=Path)
+    restore_parser.add_argument("--db", type=Path, default=None)
+    restore_parser.add_argument("--json", action="store_true", dest="json_output")
     return parser
 
 
@@ -132,6 +149,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _run_override_remove(args)
         parser.print_help()
         return 0
+    if args.command == "export":
+        return _run_export(args)
+    if args.command == "restore":
+        return _run_restore(args)
     return 0
 
 
@@ -330,6 +351,82 @@ def _summarize_validation_error(exc: PydanticValidationError) -> str:
         location = ".".join(str(part) for part in error["loc"]) or "override"
         parts.append(f"{location}: {error['msg']}")
     return "; ".join(parts)
+
+
+def _run_export(args: argparse.Namespace) -> int:
+    db_path: Path = args.db if args.db is not None else default_database_path()
+    try:
+        with SqliteStore(db_path) as store:
+            bundle = export_to_file(store, args.path)
+    except ValidationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (MigrationError, StorageError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 4
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    summary = {
+        "path": str(args.path),
+        "schema_version": bundle.schema_version,
+        "exported_at_utc": bundle.exported_at_utc.isoformat(),
+        "import_batches": len(bundle.import_batches),
+        "events": len(bundle.events),
+        "overrides": len(bundle.overrides),
+        "profile_snapshots": len(bundle.profile_snapshots),
+    }
+    if args.json_output:
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+    else:
+        print(f"exported: {summary['path']}")
+        print(f"schema: {summary['schema_version']}")
+        print(f"import_batches: {summary['import_batches']}")
+        print(f"events: {summary['events']}")
+        print(f"overrides: {summary['overrides']}")
+        print(f"profile_snapshots: {summary['profile_snapshots']}")
+    return 0
+
+
+def _run_restore(args: argparse.Namespace) -> int:
+    db_path: Path = args.db if args.db is not None else default_database_path()
+    try:
+        with SqliteStore(db_path) as store:
+            report = restore_from_file(store, args.path)
+    except ValidationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except SourceFormatError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 3
+    except (MigrationError, StorageError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 4
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    if args.json_output:
+        print(json.dumps(report.model_dump(mode="json"), ensure_ascii=False, indent=2))
+    else:
+        _print_restore_report(report)
+    return 0
+
+
+def _print_restore_report(report: RestoreReport) -> None:
+    print(
+        "import_batches: "
+        f"restored={report.import_batches_restored}, "
+        f"skipped={report.import_batches_skipped}"
+    )
+    print(f"events: restored={report.events_restored}, skipped={report.events_skipped}")
+    print(f"overrides: restored={report.overrides_restored}, skipped={report.overrides_skipped}")
+    print(
+        "profile_snapshots: "
+        f"restored={report.profile_snapshots_restored}, "
+        f"skipped={report.profile_snapshots_skipped}"
+    )
 
 
 def _print_profile(snapshot: ProfileSnapshot) -> None:

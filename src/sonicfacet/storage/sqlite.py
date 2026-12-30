@@ -6,6 +6,7 @@ import sqlite3
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from sonicfacet.domain.events import IdentityStatus, ListeningEvent
 from sonicfacet.domain.feedback import (
@@ -17,10 +18,19 @@ from sonicfacet.domain.feedback import (
 from sonicfacet.domain.profile import ProfileSnapshot, TasteProfile
 from sonicfacet.errors import MigrationError, StorageError
 from sonicfacet.ingestion.service import ImportReport
-from sonicfacet.storage.base import ImportBatchInfo
+from sonicfacet.storage.base import ImportBatchInfo, StoredImportBatch
 from sonicfacet.storage.migrations import MIGRATIONS
 
+if TYPE_CHECKING:
+    from sonicfacet.export.models import ExportBundle, RestoreReport
+
 MigrationList = Sequence[tuple[int, Sequence[str]]]
+
+_OVERRIDE_COLUMNS = """
+    id, target_type, direction, artist, track,
+    normalized_artist, normalized_track,
+    scope_start_utc, scope_end_utc, created_at_utc, retracted_at_utc
+"""
 
 
 def connect(db_path: str | Path) -> sqlite3.Connection:
@@ -123,38 +133,7 @@ class SqliteStore:
                 raise StorageError("failed to create import batch record")
 
             for event in events:
-                self._connection.execute(
-                    """
-                    INSERT INTO listening_event (
-                        idempotency_key, import_batch_id, source, adapter_version,
-                        source_event_id, raw_timestamp, timestamp_utc,
-                        raw_artist, raw_track, raw_album,
-                        normalized_artist, normalized_track, normalized_album,
-                        artist_mbid, album_mbid, track_mbid,
-                        identity_status, identity_reason
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        event.idempotency_key,
-                        batch_id,
-                        event.source,
-                        event.adapter_version,
-                        event.source_event_id,
-                        event.raw_timestamp,
-                        event.timestamp_utc.isoformat(),
-                        event.raw_artist,
-                        event.raw_track,
-                        event.raw_album,
-                        event.normalized_artist,
-                        event.normalized_track,
-                        event.normalized_album,
-                        event.artist_mbid,
-                        event.album_mbid,
-                        event.track_mbid,
-                        event.identity_status.value,
-                        event.identity_reason,
-                    ),
-                )
+                _insert_event_row(self._connection, batch_id, event)
             self._connection.execute("COMMIT")
         except sqlite3.Error as exc:
             if self._connection.in_transaction:
@@ -197,13 +176,41 @@ class SqliteStore:
             raise StorageError("import batch not found")
         return ImportReport.model_validate_json(str(row["report_json"]))
 
-    def iter_events(self) -> Iterator[ListeningEvent]:
-        """Yield persisted events in deterministic chronological order."""
+    def list_import_batches(self) -> tuple[StoredImportBatch, ...]:
         try:
             rows = self._connection.execute(
                 """
-                SELECT idempotency_key, source, adapter_version, source_event_id,
-                       raw_timestamp, timestamp_utc, raw_artist, raw_track, raw_album,
+                SELECT id, source, adapter_version, source_file_hash,
+                       imported_at, report_json
+                FROM import_batch
+                ORDER BY id ASC
+                """
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read import batches: {exc}") from exc
+        try:
+            return tuple(
+                StoredImportBatch(
+                    batch_id=int(row["id"]),
+                    source=str(row["source"]),
+                    adapter_version=str(row["adapter_version"]),
+                    source_file_hash=str(row["source_file_hash"]),
+                    imported_at=datetime.fromisoformat(str(row["imported_at"])),
+                    report=ImportReport.model_validate_json(str(row["report_json"])),
+                )
+                for row in rows
+            )
+        except (ValueError, TypeError) as exc:
+            raise StorageError(f"invalid stored import batch: {exc}") from exc
+
+    def iter_events_with_batch(self) -> Iterator[tuple[int, ListeningEvent]]:
+        """Yield persisted events with their import batch id, in deterministic order."""
+        try:
+            rows = self._connection.execute(
+                """
+                SELECT import_batch_id, idempotency_key, source, adapter_version,
+                       source_event_id, raw_timestamp, timestamp_utc,
+                       raw_artist, raw_track, raw_album,
                        normalized_artist, normalized_track, normalized_album,
                        artist_mbid, album_mbid, track_mbid,
                        identity_status, identity_reason
@@ -216,28 +223,14 @@ class SqliteStore:
 
         for row in rows:
             try:
-                status = IdentityStatus(str(row["identity_status"]))
-                yield ListeningEvent(
-                    idempotency_key=str(row["idempotency_key"]),
-                    source=str(row["source"]),
-                    adapter_version=str(row["adapter_version"]),
-                    source_event_id=row["source_event_id"],
-                    raw_timestamp=str(row["raw_timestamp"]),
-                    timestamp_utc=datetime.fromisoformat(str(row["timestamp_utc"])),
-                    raw_artist=str(row["raw_artist"]),
-                    raw_track=str(row["raw_track"]),
-                    raw_album=row["raw_album"],
-                    normalized_artist=str(row["normalized_artist"]),
-                    normalized_track=str(row["normalized_track"]),
-                    normalized_album=row["normalized_album"],
-                    artist_mbid=row["artist_mbid"],
-                    album_mbid=row["album_mbid"],
-                    track_mbid=row["track_mbid"],
-                    identity_status=status,
-                    identity_reason=row["identity_reason"],
-                )
+                yield int(row["import_batch_id"]), _row_to_event(row)
             except (ValueError, TypeError) as exc:
                 raise StorageError(f"invalid stored event row: {exc}") from exc
+
+    def iter_events(self) -> Iterator[ListeningEvent]:
+        """Yield persisted events in deterministic chronological order."""
+        for _, event in self.iter_events_with_batch():
+            yield event
 
     def save_profile_snapshot(
         self,
@@ -301,6 +294,22 @@ class SqliteStore:
                 created_at=datetime.fromisoformat(str(row["created_at"])),
                 profile=TasteProfile.model_validate_json(str(row["profile_json"])),
             )
+        except (ValueError, TypeError) as exc:
+            raise StorageError(f"invalid stored profile snapshot: {exc}") from exc
+
+    def list_profile_snapshots(self) -> tuple[ProfileSnapshot, ...]:
+        try:
+            rows = self._connection.execute(
+                """
+                SELECT id, created_at, profile_json
+                FROM profile_snapshot
+                ORDER BY id ASC
+                """
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read profile snapshots: {exc}") from exc
+        try:
+            return tuple(_row_to_snapshot(row) for row in rows)
         except (ValueError, TypeError) as exc:
             raise StorageError(f"invalid stored profile snapshot: {exc}") from exc
 
@@ -432,6 +441,308 @@ class SqliteStore:
                 self._connection.execute("ROLLBACK")
             raise StorageError(f"invalid stored override row: {exc}") from exc
         return existing.model_copy(update={"retracted_at_utc": timestamp})
+
+    def restore_export(self, bundle: ExportBundle) -> RestoreReport:
+        """Restore an export bundle atomically and idempotently."""
+        from sonicfacet.export.models import RestoreReport
+
+        batches_restored = batches_skipped = 0
+        events_restored = events_skipped = 0
+        overrides_restored = overrides_skipped = 0
+        snapshots_restored = snapshots_skipped = 0
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+
+            existing_batches: dict[tuple[str, str, str, str, str], int] = {}
+            for row in self._connection.execute(
+                """
+                SELECT id, source, adapter_version, source_file_hash,
+                       imported_at, report_json
+                FROM import_batch
+                """
+            ).fetchall():
+                batch_key = (
+                    str(row["source"]),
+                    str(row["adapter_version"]),
+                    str(row["source_file_hash"]),
+                    _utc_iso(datetime.fromisoformat(str(row["imported_at"]))),
+                    str(row["report_json"]),
+                )
+                existing_batches[batch_key] = int(row["id"])
+
+            batch_map: dict[int, int] = {}
+            for exported_batch in bundle.import_batches:
+                report_json = exported_batch.report.model_dump_json()
+                batch_key = (
+                    exported_batch.source,
+                    exported_batch.adapter_version,
+                    exported_batch.source_file_hash,
+                    _utc_iso(exported_batch.imported_at_utc),
+                    report_json,
+                )
+                existing_batch_id = existing_batches.get(batch_key)
+                if existing_batch_id is not None:
+                    batch_map[exported_batch.source_batch_id] = existing_batch_id
+                    batches_skipped += 1
+                    continue
+                cursor = self._connection.execute(
+                    """
+                    INSERT INTO import_batch
+                        (source, adapter_version, source_file_hash, imported_at, report_json)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        exported_batch.source,
+                        exported_batch.adapter_version,
+                        exported_batch.source_file_hash,
+                        _utc_iso(exported_batch.imported_at_utc),
+                        report_json,
+                    ),
+                )
+                new_batch_id = cursor.lastrowid
+                if new_batch_id is None:
+                    raise StorageError("failed to restore import batch record")
+                existing_batches[batch_key] = int(new_batch_id)
+                batch_map[exported_batch.source_batch_id] = int(new_batch_id)
+                batches_restored += 1
+
+            existing_event_keys = {
+                str(row["idempotency_key"])
+                for row in self._connection.execute(
+                    "SELECT idempotency_key FROM listening_event"
+                ).fetchall()
+            }
+            for exported_event in bundle.events:
+                event = exported_event.event
+                if event.idempotency_key in existing_event_keys:
+                    events_skipped += 1
+                    continue
+                target_batch_id = batch_map.get(exported_event.import_batch_id)
+                if target_batch_id is None:
+                    raise StorageError(
+                        "export event references an import batch missing from the bundle"
+                    )
+                _insert_event_row(self._connection, target_batch_id, event)
+                existing_event_keys.add(event.idempotency_key)
+                events_restored += 1
+
+            existing_overrides: dict[tuple[str, ...], int] = {}
+            for row in self._connection.execute(
+                f"SELECT {_OVERRIDE_COLUMNS} FROM user_override"
+            ).fetchall():
+                existing_overrides[_override_key(_row_to_override(row))] = int(row["id"])
+
+            override_id_map: dict[int, int] = {}
+            for override in bundle.overrides:
+                key = _override_key(override)
+                existing_override_id = existing_overrides.get(key)
+                if existing_override_id is not None:
+                    override_id_map[override.override_id] = existing_override_id
+                    overrides_skipped += 1
+                    continue
+                cursor = self._connection.execute(
+                    """
+                    INSERT INTO user_override (
+                        target_type, direction, artist, track,
+                        normalized_artist, normalized_track,
+                        scope_start_utc, scope_end_utc,
+                        created_at_utc, retracted_at_utc
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        override.target_type.value,
+                        override.direction.value,
+                        override.artist,
+                        override.track,
+                        override.normalized_artist,
+                        override.normalized_track,
+                        _utc_iso(override.scope_start_utc)
+                        if override.scope_start_utc is not None
+                        else None,
+                        _utc_iso(override.scope_end_utc)
+                        if override.scope_end_utc is not None
+                        else None,
+                        _utc_iso(override.created_at_utc),
+                        _utc_iso(override.retracted_at_utc)
+                        if override.retracted_at_utc is not None
+                        else None,
+                    ),
+                )
+                new_override_id = cursor.lastrowid
+                if new_override_id is None:
+                    raise StorageError("failed to restore override record")
+                existing_overrides[key] = int(new_override_id)
+                override_id_map[override.override_id] = int(new_override_id)
+                overrides_restored += 1
+
+            existing_snapshots: set[tuple[str, str, str]] = set()
+            for row in self._connection.execute(
+                "SELECT algorithm_version, created_at, profile_json FROM profile_snapshot"
+            ).fetchall():
+                existing_snapshots.add(
+                    (
+                        str(row["algorithm_version"]),
+                        _utc_iso(datetime.fromisoformat(str(row["created_at"]))),
+                        str(row["profile_json"]),
+                    )
+                )
+            for exported_snapshot in bundle.profile_snapshots:
+                profile = _remap_profile_overrides(
+                    exported_snapshot.profile,
+                    override_id_map,
+                )
+                profile_json = profile.model_dump_json()
+                snapshot_key = (
+                    profile.algorithm_version,
+                    _utc_iso(exported_snapshot.created_at_utc),
+                    profile_json,
+                )
+                if snapshot_key in existing_snapshots:
+                    snapshots_skipped += 1
+                    continue
+                self._connection.execute(
+                    """
+                    INSERT INTO profile_snapshot (algorithm_version, created_at, profile_json)
+                    VALUES (?, ?, ?)
+                    """,
+                    (
+                        profile.algorithm_version,
+                        _utc_iso(exported_snapshot.created_at_utc),
+                        profile_json,
+                    ),
+                )
+                existing_snapshots.add(snapshot_key)
+                snapshots_restored += 1
+
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot restore export: {exc}") from exc
+        except StorageError:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+        except (ValueError, TypeError) as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"invalid export data: {exc}") from exc
+
+        return RestoreReport(
+            import_batches_restored=batches_restored,
+            import_batches_skipped=batches_skipped,
+            events_restored=events_restored,
+            events_skipped=events_skipped,
+            overrides_restored=overrides_restored,
+            overrides_skipped=overrides_skipped,
+            profile_snapshots_restored=snapshots_restored,
+            profile_snapshots_skipped=snapshots_skipped,
+        )
+
+
+def _utc_iso(value: datetime) -> str:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("timestamp must be timezone-aware")
+    return value.astimezone(UTC).isoformat()
+
+
+def _insert_event_row(
+    connection: sqlite3.Connection,
+    batch_id: int,
+    event: ListeningEvent,
+) -> None:
+    connection.execute(
+        """
+        INSERT INTO listening_event (
+            idempotency_key, import_batch_id, source, adapter_version,
+            source_event_id, raw_timestamp, timestamp_utc,
+            raw_artist, raw_track, raw_album,
+            normalized_artist, normalized_track, normalized_album,
+            artist_mbid, album_mbid, track_mbid,
+            identity_status, identity_reason
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            event.idempotency_key,
+            batch_id,
+            event.source,
+            event.adapter_version,
+            event.source_event_id,
+            event.raw_timestamp,
+            _utc_iso(event.timestamp_utc),
+            event.raw_artist,
+            event.raw_track,
+            event.raw_album,
+            event.normalized_artist,
+            event.normalized_track,
+            event.normalized_album,
+            event.artist_mbid,
+            event.album_mbid,
+            event.track_mbid,
+            event.identity_status.value,
+            event.identity_reason,
+        ),
+    )
+
+
+def _row_to_event(row: sqlite3.Row) -> ListeningEvent:
+    return ListeningEvent(
+        idempotency_key=str(row["idempotency_key"]),
+        source=str(row["source"]),
+        adapter_version=str(row["adapter_version"]),
+        source_event_id=row["source_event_id"],
+        raw_timestamp=str(row["raw_timestamp"]),
+        timestamp_utc=datetime.fromisoformat(str(row["timestamp_utc"])),
+        raw_artist=str(row["raw_artist"]),
+        raw_track=str(row["raw_track"]),
+        raw_album=row["raw_album"],
+        normalized_artist=str(row["normalized_artist"]),
+        normalized_track=str(row["normalized_track"]),
+        normalized_album=row["normalized_album"],
+        artist_mbid=row["artist_mbid"],
+        album_mbid=row["album_mbid"],
+        track_mbid=row["track_mbid"],
+        identity_status=IdentityStatus(str(row["identity_status"])),
+        identity_reason=row["identity_reason"],
+    )
+
+
+def _row_to_snapshot(row: sqlite3.Row) -> ProfileSnapshot:
+    return ProfileSnapshot(
+        snapshot_id=int(row["id"]),
+        created_at=datetime.fromisoformat(str(row["created_at"])),
+        profile=TasteProfile.model_validate_json(str(row["profile_json"])),
+    )
+
+
+def _override_key(override: UserOverride) -> tuple[str, ...]:
+    return (
+        override.target_type.value,
+        override.direction.value,
+        override.artist,
+        override.track or "",
+        override.normalized_artist,
+        override.normalized_track or "",
+        _utc_iso(override.scope_start_utc) if override.scope_start_utc is not None else "",
+        _utc_iso(override.scope_end_utc) if override.scope_end_utc is not None else "",
+        _utc_iso(override.created_at_utc),
+        _utc_iso(override.retracted_at_utc) if override.retracted_at_utc is not None else "",
+    )
+
+
+def _remap_profile_overrides(
+    profile: TasteProfile,
+    override_id_map: dict[int, int],
+) -> TasteProfile:
+    if not profile.overrides:
+        return profile
+    remapped: list[UserOverride] = []
+    for override in profile.overrides:
+        mapped_id = override_id_map.get(override.override_id)
+        if mapped_id is None:
+            raise StorageError("profile snapshot references an override missing from the export")
+        remapped.append(override.model_copy(update={"override_id": mapped_id}))
+    return profile.model_copy(update={"overrides": tuple(remapped)})
 
 
 def _row_to_override(row: sqlite3.Row) -> UserOverride:

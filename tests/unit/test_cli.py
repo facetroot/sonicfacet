@@ -312,6 +312,75 @@ def test_override_cli_rejects_invalid_input(
     assert "error:" in capsys.readouterr().err
 
 
+def test_export_and_restore_cli_roundtrip(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source_db = tmp_path / "source.db"
+    target_db = tmp_path / "target.db"
+    export_path = tmp_path / "export.json"
+    assert (
+        main(
+            [
+                "import",
+                str(FIXTURES / "synthetic_profile.json"),
+                "--source",
+                "canonical_json",
+                "--db",
+                str(source_db),
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    assert (
+        main(
+            [
+                "override",
+                "add",
+                "--target",
+                "artist",
+                "--direction",
+                "exclusion",
+                "--artist",
+                "Beta",
+                "--db",
+                str(source_db),
+            ]
+        )
+        == 0
+    )
+    assert main(["profile", "--db", str(source_db)]) == 0
+    capsys.readouterr()
+
+    assert main(["export", str(export_path), "--db", str(source_db), "--json"]) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["schema_version"] == "1"
+    assert summary["events"] == 5
+    assert summary["overrides"] == 1
+    assert summary["profile_snapshots"] == 1
+
+    assert main(["restore", str(export_path), "--db", str(target_db), "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["events_restored"] == 5
+    assert report["overrides_restored"] == 1
+    assert report["profile_snapshots_restored"] == 1
+
+    assert main(["restore", str(export_path), "--db", str(target_db)]) == 0
+    output = capsys.readouterr().out
+    assert "events: restored=0, skipped=5" in output
+    assert "profile_snapshots: restored=0, skipped=1" in output
+
+
+def test_restore_cli_invalid_file_returns_exit_3(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not json", encoding="utf-8")
+    code = main(["restore", str(bad), "--db", str(tmp_path / "store.db")])
+    assert code == 3
+    assert "error:" in capsys.readouterr().err
+
+
 def test_import_invalid_json_returns_exit_3(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

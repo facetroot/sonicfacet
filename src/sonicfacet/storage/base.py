@@ -24,6 +24,18 @@ class ImportBatchInfo:
     imported_at: datetime
 
 
+@dataclass(frozen=True)
+class StoredImportBatch:
+    """Persisted import batch with its id and structured report."""
+
+    batch_id: int
+    source: str
+    adapter_version: str
+    source_file_hash: str
+    imported_at: datetime
+    report: ImportReport
+
+
 class EventStore(Protocol):
     """Port for persisting listening events and import provenance."""
 
