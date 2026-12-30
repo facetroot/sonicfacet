@@ -20,6 +20,7 @@ from sonicfacet.ingestion import (
     CanonicalJsonAdapter,
     GenericCsvAdapter,
     ImportReport,
+    LastfmCsvAdapter,
     import_file_to_store,
 )
 from sonicfacet.ingestion.base import SourceAdapter
@@ -28,6 +29,7 @@ from sonicfacet.storage import SqliteStore
 SOURCE_ADAPTERS: dict[str, Callable[[], SourceAdapter]] = {
     "canonical_json": CanonicalJsonAdapter,
     "generic_csv": GenericCsvAdapter,
+    "lastfm_csv": LastfmCsvAdapter,
 }
 MAX_DISPLAYED_ISSUES = 20
 

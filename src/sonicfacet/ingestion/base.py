@@ -21,6 +21,7 @@ class RawRecord:
     album_mbid: str | None = None
     track_mbid: str | None = None
     source_event_id: str | None = None
+    raw_timestamp: str | None = None
 
 
 @dataclass(frozen=True)

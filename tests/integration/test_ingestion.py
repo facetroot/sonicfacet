@@ -8,6 +8,7 @@ from sonicfacet.ingestion import (
     CanonicalJsonAdapter,
     GenericCsvAdapter,
     ImportIssueKind,
+    LastfmCsvAdapter,
     import_file,
 )
 
@@ -79,6 +80,52 @@ def test_generic_csv_import_report() -> None:
     ]
     assert result.events[0].timestamp_utc.isoformat() == "2026-02-01T13:00:00+00:00"
     assert result.events[0].source_event_id == "evt-1"
+
+
+def test_lastfm_csv_import_report() -> None:
+    result = import_file(FIXTURES / "synthetic_lastfm.csv", LastfmCsvAdapter())
+    report = result.report
+
+    assert report.source == "lastfm_csv"
+    assert report.adapter_version == "1"
+    assert report.total_rows == 8
+    assert report.accepted == 3
+    assert report.rejected == 4
+    assert report.duplicates == 1
+    assert report.identity_status_counts == {"resolved": 1, "ambiguous": 0, "unresolved": 2}
+    assert [issue.code for issue in report.issues] == [
+        "duplicate_event",
+        "sentinel_timestamp",
+        "invalid_timestamp",
+        "invalid_mbid",
+        "missing_field",
+    ]
+    assert [issue.row_number for issue in report.issues] == [4, 5, 6, 7, 8]
+
+
+def test_lastfm_csv_preserves_raw_uts_and_ignores_utc_time() -> None:
+    result = import_file(FIXTURES / "synthetic_lastfm.csv", LastfmCsvAdapter())
+    first = result.events[0]
+
+    assert first.raw_timestamp == "1767261600"
+    assert first.timestamp_utc.isoformat() == "2026-01-01T10:00:00+00:00"
+    assert first.raw_artist == "Fixture Artist"
+    assert first.track_mbid == "33333333-3333-4333-8333-333333333333"
+    assert first.identity_status is IdentityStatus.RESOLVED
+
+    no_ids = result.events[2]
+    assert no_ids.raw_album is None
+    assert no_ids.artist_mbid is None
+    assert no_ids.album_mbid is None
+    assert no_ids.track_mbid is None
+    assert no_ids.identity_status is IdentityStatus.UNRESOLVED
+
+
+def test_lastfm_csv_requires_expected_header(tmp_path: Path) -> None:
+    source = tmp_path / "export.csv"
+    source.write_text("uts,artist,track\n", encoding="utf-8")
+    with pytest.raises(SourceFormatError):
+        import_file(source, LastfmCsvAdapter())
 
 
 def test_repeated_plays_at_different_timestamps_are_preserved(tmp_path: Path) -> None:

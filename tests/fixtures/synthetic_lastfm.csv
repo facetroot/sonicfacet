@@ -1,0 +1,9 @@
+uts,utc_time,artist,artist_mbid,album,album_mbid,track,track_mbid
+1767261600,"01 Jan 2026, 10:00",Fixture Artist,11111111-1111-4111-8111-111111111111,Fixture Album,22222222-2222-4222-8222-222222222222,Fixture Song,33333333-3333-4333-8333-333333333333
+1767261600,"01 Jan 2026, 10:00",Fixture Artist,,,,Fixture Other Song,
+1767261600,"01 Jan 2026, 10:00",Fixture Artist,11111111-1111-4111-8111-111111111111,Fixture Album,22222222-2222-4222-8222-222222222222,Fixture Song,33333333-3333-4333-8333-333333333333
+1,"01 Jan 1970, 00:00",Fixture Artist,,,,Fixture Sentinel,
+abc,"01 Jan 2026, 10:00",Fixture Artist,,Fixture Album,,Fixture Invalid UTS,
+1767261660,"01 Jan 2026, 10:01",Fixture Artist,,Fixture Album,,Fixture Bad MBID,not-a-uuid
+1767261720,"01 Jan 2026, 10:02",,11111111-1111-4111-8111-111111111111,Fixture Album,,Fixture Missing Artist,
+1767261780,"01 Jan 2026, 10:03",Fixture Artist,,,,Fixture No IDs,

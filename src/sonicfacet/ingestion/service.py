@@ -186,7 +186,10 @@ def _build_event(record: RawRecord, adapter: SourceAdapter) -> ListeningEvent | 
     if not (artist_ok and album_ok and track_ok):
         return ("invalid_mbid", "one or more MBID values are not valid UUIDs")
 
-    raw_timestamp = record.timestamp.strip()
+    raw_timestamp_value = (
+        record.raw_timestamp if record.raw_timestamp is not None else record.timestamp
+    )
+    raw_timestamp = raw_timestamp_value.strip()
     source_event_id = _clean_optional(record.source_event_id)
     raw_album = record.album if record.album is not None and record.album != "" else None
 
