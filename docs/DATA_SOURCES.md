@@ -1,0 +1,36 @@
+# Data sources and permitted use
+
+Status: investigation only. No integration is declared supported yet.
+
+Code licensing, provider terms, dataset licensing, model licensing, copyright, privacy, and redistribution are separate concerns. Apache-2.0 does not override third-party terms.
+
+| Source | Candidate use | Required gate |
+|---|---|---|
+| CSV / JSON | Universal import | Verify formats on authorized samples and document provenance |
+| ListenBrainz | Initial history integration candidate | Confirm permissions, dump/API schema, field licenses and coverage |
+| MusicBrainz | Identity and enrichment | Prefer CC0 core data; supplemental data has different conditions |
+| Last.fm | History and related metadata | Review terms; contact provider before commercial/research use as requested by its documentation |
+| Apple Music | Personal exports and MusicKit | Verify actual export fields, scope, purpose, credentials and retention constraints |
+| Spotify | Potential integration | Restrictions on ML/AI ingestion; no presumed right to train or use API content; assess personal exports separately |
+| AcousticBrainz | Historical acoustic attributes | CC0 historical records; collection ended in 2022; measure coverage before relying on features |
+
+A candidate source is not a release commitment. Check current terms before implementing or redistributing any field. For each field, record source, allowed purpose, access basis, license, attribution, cache/retention restrictions, redistribution status, review date and evidence link. Block unknown or disallowed uses.
+
+## Identity and quality
+
+Preserve original source IDs and timestamps; normalize time zones consistently. Use recording identifiers such as MBID and ISRC when available; match with evidence and confidence. Distinguish recordings, versions, releases and artists; report ambiguous matches. Avoid collapsing legitimate repeated listens when deduplicating across sources. Make imports repeatable and report unresolved, malformed or missing data.
+
+History is not a discovery catalog. Candidate retrieval needs a separately verified catalog and permission to use its relations/features. Measure coverage by source, region, era and attribute, including underrepresented recordings.
+
+Never fetch protected recordings for analysis. Only use user-provided authorized material if audio analysis is later approved. Use synthetic data in public examples, tests and reports. Do not publish personal histories or feedback texts. Publicly accessible listening data can still implicate privacy.
+
+## Primary references (reviewed during discovery, 2026-12-29)
+
+- [MusicBrainz data license](https://musicbrainz.org/doc/About/Data_License)
+- [ListenBrainz data dumps](https://listenbrainz.readthedocs.io/en/latest/users/listenbrainz-dumps.html)
+- [Last.fm API](https://www.last.fm/api) and [terms](https://www.last.fm/api/tos)
+- [Apple MusicKit](https://developer.apple.com/musickit/)
+- [Spotify Developer Policy](https://developer.spotify.com/policy)
+- [AcousticBrainz](https://acousticbrainz.org/)
+
+No production access, real export validation, or legally conclusive source audit has been completed.

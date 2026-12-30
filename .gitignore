@@ -1,0 +1,46 @@
+# Private discovery, personal listening history, exports and local data
+/.local/
+/private/
+/data/private/
+/data/raw/
+/exports/
+*.local.json
+*.local.csv
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases and logs
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Python generated files and environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Future TypeScript tooling
+node_modules/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Editors and operating systems
+.DS_Store
+.idea/
+.vscode/
