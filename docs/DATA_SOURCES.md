@@ -24,6 +24,19 @@ History is not a discovery catalog. Candidate retrieval needs a separately verif
 
 Never fetch protected recordings for analysis. Only use user-provided authorized material if audio analysis is later approved. Use synthetic data in public examples, tests and reports. Do not publish personal histories or feedback texts. Publicly accessible listening data can still implicate privacy.
 
+## Last.fm recent-tracks CSV — preliminary format notes
+
+Status: investigation only; no Last.fm integration is supported. These are generic format observations from one authorized private sample, not a license grant. Personal exports stay private and must never be used as public fixtures. Last.fm terms of service review and the data-use gate remain pending.
+
+- Columns: 8 — `uts`, `utc_time`, `artist`, `artist_mbid`, `album`, `album_mbid`, `track`, `track_mbid`.
+- `uts` is epoch seconds in UTC; `utc_time` is minute-truncated.
+- Timestamps are monotonic descending. No event ID column exists.
+- Exact duplicate rows are possible, and many events may share the same `uts` (minute granularity or batching).
+- Sentinel or otherwise invalid timestamps may occur.
+- MBID fields are optional and may be empty or missing. A given artist + track may carry multiple distinct track MBIDs.
+- Artist names show case and spacing variants.
+- No duration, source, timezone, or export metadata columns are present.
+
 ## Primary references (reviewed during discovery, 2026-12-29)
 
 - [MusicBrainz data license](https://musicbrainz.org/doc/About/Data_License)
