@@ -12,7 +12,7 @@ def test_insights_from_profile_fixture() -> None:
     report = build_insights(build_profile(result.events))
 
     assert report.algorithm_version == "insights-baseline-v1"
-    assert report.profile_algorithm_version == "profile-baseline-v1"
+    assert report.profile_algorithm_version == "profile-baseline-v2"
     assert [insight.kind for insight in report.insights] == [
         InsightKind.COVERAGE_SUMMARY,
         InsightKind.TOP_ARTIST_SHARE,

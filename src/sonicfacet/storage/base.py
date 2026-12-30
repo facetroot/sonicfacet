@@ -5,10 +5,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from sonicfacet.domain.events import ListeningEvent
-from sonicfacet.ingestion.service import ImportReport
+from sonicfacet.domain.feedback import OverrideDraft, UserOverride
+
+if TYPE_CHECKING:
+    from sonicfacet.ingestion.service import ImportReport
 
 
 @dataclass(frozen=True)
@@ -36,3 +39,25 @@ class EventStore(Protocol):
     def count_events(self) -> int: ...
 
     def close(self) -> None: ...
+
+
+class OverrideStore(Protocol):
+    """Port for persisting explicit user overrides."""
+
+    def insert_override(
+        self,
+        draft: OverrideDraft,
+        *,
+        normalized_artist: str,
+        normalized_track: str | None,
+        created_at: datetime,
+    ) -> UserOverride: ...
+
+    def list_overrides(self, *, include_retracted: bool = False) -> tuple[UserOverride, ...]: ...
+
+    def retract_override(
+        self,
+        override_id: int,
+        *,
+        retracted_at: datetime | None = None,
+    ) -> UserOverride | None: ...

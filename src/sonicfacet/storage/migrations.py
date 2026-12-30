@@ -73,4 +73,28 @@ MIGRATIONS: tuple[tuple[int, tuple[str, ...]], ...] = (
             """,
         ),
     ),
+    (
+        3,
+        (
+            """
+            CREATE TABLE user_override (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_type TEXT NOT NULL,
+                direction TEXT NOT NULL,
+                artist TEXT NOT NULL,
+                track TEXT,
+                normalized_artist TEXT NOT NULL,
+                normalized_track TEXT,
+                scope_start_utc TEXT,
+                scope_end_utc TEXT,
+                created_at_utc TEXT NOT NULL,
+                retracted_at_utc TEXT
+            )
+            """,
+            """
+            CREATE INDEX idx_user_override_active
+                ON user_override(retracted_at_utc)
+            """,
+        ),
+    ),
 )

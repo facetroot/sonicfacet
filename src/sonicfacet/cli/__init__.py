@@ -8,9 +8,12 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from pydantic import ValidationError as PydanticValidationError
+
 from sonicfacet import __version__
 from sonicfacet.analytics import build_insights, build_profile
 from sonicfacet.config import default_database_path
+from sonicfacet.domain.feedback import OverrideDraft, UserOverride
 from sonicfacet.domain.insights import InsightReport
 from sonicfacet.domain.profile import ProfileSnapshot
 from sonicfacet.errors import (
@@ -19,6 +22,7 @@ from sonicfacet.errors import (
     StorageError,
     ValidationError,
 )
+from sonicfacet.feedback import create_override
 from sonicfacet.ingestion import (
     CanonicalJsonAdapter,
     GenericCsvAdapter,
@@ -77,6 +81,32 @@ def build_parser() -> argparse.ArgumentParser:
     )
     insights_parser.add_argument("--db", type=Path, default=None)
     insights_parser.add_argument("--json", action="store_true", dest="json_output")
+
+    override_parser = subparsers.add_parser(
+        "override",
+        help="manage explicit user overrides (affinity or exclusion)",
+    )
+    override_sub = override_parser.add_subparsers(dest="override_command")
+
+    add_parser = override_sub.add_parser("add", help="record an explicit override")
+    add_parser.add_argument("--target", choices=["artist", "track"], required=True)
+    add_parser.add_argument("--direction", choices=["affinity", "exclusion"], required=True)
+    add_parser.add_argument("--artist", required=True)
+    add_parser.add_argument("--track", default=None)
+    add_parser.add_argument("--start", default=None)
+    add_parser.add_argument("--end", default=None)
+    add_parser.add_argument("--db", type=Path, default=None)
+    add_parser.add_argument("--json", action="store_true", dest="json_output")
+
+    list_parser = override_sub.add_parser("list", help="list stored overrides")
+    list_parser.add_argument("--db", type=Path, default=None)
+    list_parser.add_argument("--all", action="store_true", dest="include_retracted")
+    list_parser.add_argument("--json", action="store_true", dest="json_output")
+
+    remove_parser = override_sub.add_parser("remove", help="retract an override by id")
+    remove_parser.add_argument("override_id", type=int)
+    remove_parser.add_argument("--db", type=Path, default=None)
+    remove_parser.add_argument("--json", action="store_true", dest="json_output")
     return parser
 
 
@@ -93,6 +123,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_profile(args)
     if args.command == "insights":
         return _run_insights(args)
+    if args.command == "override":
+        if args.override_command == "add":
+            return _run_override_add(args)
+        if args.override_command == "list":
+            return _run_override_list(args)
+        if args.override_command == "remove":
+            return _run_override_remove(args)
+        parser.print_help()
+        return 0
     return 0
 
 
@@ -129,7 +168,10 @@ def _run_profile(args: argparse.Namespace) -> int:
     db_path: Path = args.db if args.db is not None else default_database_path()
     try:
         with SqliteStore(db_path) as store:
-            profile = build_profile(store.iter_events())
+            profile = build_profile(
+                store.iter_events(),
+                overrides=store.list_overrides(),
+            )
             snapshot = store.save_profile_snapshot(profile)
     except ValidationError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -152,7 +194,10 @@ def _run_insights(args: argparse.Namespace) -> int:
     db_path: Path = args.db if args.db is not None else default_database_path()
     try:
         with SqliteStore(db_path) as store:
-            profile = build_profile(store.iter_events())
+            profile = build_profile(
+                store.iter_events(),
+                overrides=store.list_overrides(),
+            )
         report = build_insights(profile)
     except ValidationError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -185,10 +230,116 @@ def _print_insights(report: InsightReport) -> None:
             print(f"  caveats: {caveats}")
 
 
+def _run_override_add(args: argparse.Namespace) -> int:
+    try:
+        draft = OverrideDraft(
+            target_type=args.target,
+            direction=args.direction,
+            artist=args.artist,
+            track=args.track,
+            scope_start_utc=args.start,
+            scope_end_utc=args.end,
+        )
+    except PydanticValidationError as exc:
+        print(f"error: invalid override input: {_summarize_validation_error(exc)}", file=sys.stderr)
+        return 2
+
+    db_path: Path = args.db if args.db is not None else default_database_path()
+    try:
+        with SqliteStore(db_path) as store:
+            override = create_override(store, draft)
+    except ValidationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (MigrationError, StorageError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 4
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    if args.json_output:
+        print(json.dumps(override.model_dump(mode="json"), ensure_ascii=False, indent=2))
+    else:
+        print(f"override {override.override_id}: {_format_override(override)}")
+    return 0
+
+
+def _run_override_list(args: argparse.Namespace) -> int:
+    db_path: Path = args.db if args.db is not None else default_database_path()
+    try:
+        with SqliteStore(db_path) as store:
+            overrides = store.list_overrides(include_retracted=args.include_retracted)
+    except (MigrationError, StorageError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 4
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    if args.json_output:
+        payload = [override.model_dump(mode="json") for override in overrides]
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    else:
+        print(f"overrides: {len(overrides)}")
+        for override in overrides:
+            print(f"- {override.override_id}: {_format_override(override)}")
+    return 0
+
+
+def _run_override_remove(args: argparse.Namespace) -> int:
+    db_path: Path = args.db if args.db is not None else default_database_path()
+    try:
+        with SqliteStore(db_path) as store:
+            override = store.retract_override(args.override_id)
+    except (MigrationError, StorageError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 4
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if override is None:
+        print(f"error: override {args.override_id} not found", file=sys.stderr)
+        return 2
+
+    if args.json_output:
+        print(json.dumps(override.model_dump(mode="json"), ensure_ascii=False, indent=2))
+    else:
+        print(f"retracted override {override.override_id}")
+    return 0
+
+
+def _format_override(override: UserOverride) -> str:
+    target = override.artist
+    if override.track is not None:
+        target = f"{override.artist} - {override.track}"
+    scope = "all_time"
+    if override.scope_start_utc is not None or override.scope_end_utc is not None:
+        start = override.scope_start_utc.isoformat() if override.scope_start_utc else "open"
+        end = override.scope_end_utc.isoformat() if override.scope_end_utc else "open"
+        scope = f"{start}..{end}"
+    return (
+        f"{override.direction.value} {override.target_type.value} '{target}' "
+        f"scope={scope} active={str(override.is_active).lower()}"
+    )
+
+
+def _summarize_validation_error(exc: PydanticValidationError) -> str:
+    parts = []
+    for error in exc.errors():
+        location = ".".join(str(part) for part in error["loc"]) or "override"
+        parts.append(f"{location}: {error['msg']}")
+    return "; ".join(parts)
+
+
 def _print_profile(snapshot: ProfileSnapshot) -> None:
     profile = snapshot.profile
     print(f"snapshot: {snapshot.snapshot_id} ({profile.algorithm_version})")
     print(f"events: {profile.coverage.events_included}")
+    print(f"excluded by override: {profile.coverage.excluded_by_override}")
+    print(f"overrides: {len(profile.overrides)}")
+    for override in profile.overrides:
+        print(f"  override {override.override_id}: {_format_override(override)}")
     if profile.anchor_utc is not None:
         print(f"anchor: {profile.anchor_utc.isoformat()}")
     counts = ", ".join(

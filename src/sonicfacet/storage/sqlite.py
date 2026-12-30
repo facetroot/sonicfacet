@@ -8,6 +8,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from sonicfacet.domain.events import IdentityStatus, ListeningEvent
+from sonicfacet.domain.feedback import (
+    OverrideDirection,
+    OverrideDraft,
+    OverrideTarget,
+    UserOverride,
+)
 from sonicfacet.domain.profile import ProfileSnapshot, TasteProfile
 from sonicfacet.errors import MigrationError, StorageError
 from sonicfacet.ingestion.service import ImportReport
@@ -306,3 +312,142 @@ class SqliteStore:
         except sqlite3.Error as exc:
             raise StorageError(f"cannot count profile snapshots: {exc}") from exc
         return int(row["total"]) if row is not None else 0
+
+    def insert_override(
+        self,
+        draft: OverrideDraft,
+        *,
+        normalized_artist: str,
+        normalized_track: str | None,
+        created_at: datetime,
+    ) -> UserOverride:
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            cursor = self._connection.execute(
+                """
+                INSERT INTO user_override (
+                    target_type, direction, artist, track,
+                    normalized_artist, normalized_track,
+                    scope_start_utc, scope_end_utc, created_at_utc
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    draft.target_type.value,
+                    draft.direction.value,
+                    draft.artist,
+                    draft.track,
+                    normalized_artist,
+                    normalized_track,
+                    draft.scope_start_utc.isoformat()
+                    if draft.scope_start_utc is not None
+                    else None,
+                    draft.scope_end_utc.isoformat() if draft.scope_end_utc is not None else None,
+                    created_at.isoformat(),
+                ),
+            )
+            override_id = cursor.lastrowid
+            if override_id is None:
+                raise StorageError("failed to create override record")
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot persist override: {exc}") from exc
+        except StorageError:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise
+        return UserOverride(
+            override_id=int(override_id),
+            target_type=draft.target_type,
+            direction=draft.direction,
+            artist=draft.artist,
+            track=draft.track,
+            normalized_artist=normalized_artist,
+            normalized_track=normalized_track,
+            scope_start_utc=draft.scope_start_utc,
+            scope_end_utc=draft.scope_end_utc,
+            created_at_utc=created_at,
+            retracted_at_utc=None,
+        )
+
+    def list_overrides(self, *, include_retracted: bool = False) -> tuple[UserOverride, ...]:
+        query = """
+            SELECT id, target_type, direction, artist, track,
+                   normalized_artist, normalized_track,
+                   scope_start_utc, scope_end_utc, created_at_utc, retracted_at_utc
+            FROM user_override
+        """
+        if not include_retracted:
+            query += " WHERE retracted_at_utc IS NULL"
+        query += " ORDER BY id ASC"
+        try:
+            rows = self._connection.execute(query).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read overrides: {exc}") from exc
+        try:
+            return tuple(_row_to_override(row) for row in rows)
+        except (ValueError, TypeError) as exc:
+            raise StorageError(f"invalid stored override row: {exc}") from exc
+
+    def retract_override(
+        self,
+        override_id: int,
+        *,
+        retracted_at: datetime | None = None,
+    ) -> UserOverride | None:
+        timestamp = retracted_at if retracted_at is not None else datetime.now(UTC)
+        if timestamp.tzinfo is None or timestamp.utcoffset() is None:
+            raise ValueError("retracted_at must be timezone-aware")
+        timestamp = timestamp.astimezone(UTC)
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            row = self._connection.execute(
+                """
+                SELECT id, target_type, direction, artist, track,
+                       normalized_artist, normalized_track,
+                       scope_start_utc, scope_end_utc, created_at_utc, retracted_at_utc
+                FROM user_override WHERE id = ?
+                """,
+                (override_id,),
+            ).fetchone()
+            if row is None:
+                self._connection.execute("ROLLBACK")
+                return None
+            existing = _row_to_override(row)
+            if existing.retracted_at_utc is not None:
+                self._connection.execute("COMMIT")
+                return existing
+            self._connection.execute(
+                "UPDATE user_override SET retracted_at_utc = ? WHERE id = ?",
+                (timestamp.isoformat(), override_id),
+            )
+            self._connection.execute("COMMIT")
+        except sqlite3.Error as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"cannot retract override: {exc}") from exc
+        except (ValueError, TypeError) as exc:
+            if self._connection.in_transaction:
+                self._connection.execute("ROLLBACK")
+            raise StorageError(f"invalid stored override row: {exc}") from exc
+        return existing.model_copy(update={"retracted_at_utc": timestamp})
+
+
+def _row_to_override(row: sqlite3.Row) -> UserOverride:
+    scope_start = row["scope_start_utc"]
+    scope_end = row["scope_end_utc"]
+    retracted = row["retracted_at_utc"]
+    return UserOverride(
+        override_id=int(row["id"]),
+        target_type=OverrideTarget(str(row["target_type"])),
+        direction=OverrideDirection(str(row["direction"])),
+        artist=str(row["artist"]),
+        track=row["track"],
+        normalized_artist=str(row["normalized_artist"]),
+        normalized_track=row["normalized_track"],
+        scope_start_utc=datetime.fromisoformat(str(scope_start)) if scope_start else None,
+        scope_end_utc=datetime.fromisoformat(str(scope_end)) if scope_end else None,
+        created_at_utc=datetime.fromisoformat(str(row["created_at_utc"])),
+        retracted_at_utc=datetime.fromisoformat(str(retracted)) if retracted else None,
+    )

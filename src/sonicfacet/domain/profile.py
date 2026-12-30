@@ -11,8 +11,10 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-PROFILE_SCHEMA_VERSION = "1"
-PROFILE_ALGORITHM_VERSION = "profile-baseline-v1"
+from sonicfacet.domain.feedback import UserOverride
+
+PROFILE_SCHEMA_VERSION = "2"
+PROFILE_ALGORITHM_VERSION = "profile-baseline-v2"
 SIGNAL_METHOD = "evidence_counts_v1"
 
 UNSUPPORTED_DIMENSIONS = (
@@ -89,6 +91,7 @@ class ProfileCoverage(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     events_included: int = Field(ge=0)
+    excluded_by_override: int = Field(default=0, ge=0)
     identity_status_counts: dict[str, int]
     mbid_coverage: dict[str, int]
     source_counts: dict[str, int]
@@ -109,6 +112,7 @@ class TasteProfile(BaseModel):
     track_limit: int = Field(ge=0)
     windows: tuple[WindowProfile, ...]
     coverage: ProfileCoverage
+    overrides: tuple[UserOverride, ...] = ()
 
 
 class ProfileSnapshot(BaseModel):

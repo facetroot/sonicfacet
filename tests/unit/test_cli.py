@@ -144,7 +144,7 @@ def test_profile_command_json_output_and_multiple_snapshots(
     assert main(["profile", "--db", str(db_path), "--json"]) == 0
     first = json.loads(capsys.readouterr().out)
     assert first["snapshot_id"] == 1
-    assert first["profile"]["algorithm_version"] == "profile-baseline-v1"
+    assert first["profile"]["algorithm_version"] == "profile-baseline-v2"
     assert [w["name"] for w in first["profile"]["windows"]] == ["all_time", "90d", "1y"]
 
     assert main(["profile", "--db", str(db_path), "--json"]) == 0
@@ -201,6 +201,115 @@ def test_insights_empty_store_succeeds(tmp_path: Path, capsys: pytest.CaptureFix
     payload = json.loads(capsys.readouterr().out)
     assert payload["insights"][0]["kind"] == "coverage_summary"
     assert payload["insights"][0]["caveats"] == ["no_events"]
+
+
+def test_override_cli_add_list_remove_and_profile_effect(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db_path = tmp_path / "store.db"
+    assert (
+        main(
+            [
+                "import",
+                str(FIXTURES / "synthetic_profile.json"),
+                "--source",
+                "canonical_json",
+                "--db",
+                str(db_path),
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    assert (
+        main(
+            [
+                "override",
+                "add",
+                "--target",
+                "artist",
+                "--direction",
+                "exclusion",
+                "--artist",
+                "Beta",
+                "--db",
+                str(db_path),
+            ]
+        )
+        == 0
+    )
+    assert "override 1: exclusion artist 'Beta'" in capsys.readouterr().out
+
+    assert main(["override", "list", "--db", str(db_path), "--json"]) == 0
+    listed = json.loads(capsys.readouterr().out)
+    assert len(listed) == 1
+    assert listed[0]["direction"] == "exclusion"
+    assert listed[0]["normalized_artist"] == "beta"
+
+    assert main(["profile", "--db", str(db_path), "--json"]) == 0
+    profile_payload = json.loads(capsys.readouterr().out)["profile"]
+    assert profile_payload["coverage"]["events_included"] == 4
+    assert profile_payload["coverage"]["excluded_by_override"] == 1
+    assert len(profile_payload["overrides"]) == 1
+
+    assert main(["profile", "--db", str(db_path)]) == 0
+    output = capsys.readouterr().out
+    assert "excluded by override: 1" in output
+    assert "overrides: 1" in output
+
+    assert main(["override", "remove", "1", "--db", str(db_path)]) == 0
+    assert "retracted override 1" in capsys.readouterr().out
+    assert main(["override", "list", "--db", str(db_path), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+    assert main(["override", "list", "--db", str(db_path), "--all", "--json"]) == 0
+    assert len(json.loads(capsys.readouterr().out)) == 1
+
+    assert main(["override", "remove", "999", "--db", str(db_path)]) == 2
+    assert "not found" in capsys.readouterr().err
+
+
+def test_override_cli_rejects_invalid_input(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db_path = tmp_path / "store.db"
+    code = main(
+        [
+            "override",
+            "add",
+            "--target",
+            "track",
+            "--direction",
+            "exclusion",
+            "--artist",
+            "Alpha",
+            "--db",
+            str(db_path),
+        ]
+    )
+    assert code == 2
+    assert "error:" in capsys.readouterr().err
+
+    code = main(
+        [
+            "override",
+            "add",
+            "--target",
+            "artist",
+            "--direction",
+            "affinity",
+            "--artist",
+            "Alpha",
+            "--start",
+            "2026-02-01T00:00:00Z",
+            "--end",
+            "2026-01-01T00:00:00Z",
+            "--db",
+            str(db_path),
+        ]
+    )
+    assert code == 2
+    assert "error:" in capsys.readouterr().err
 
 
 def test_import_invalid_json_returns_exit_3(

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from sonicfacet.domain.events import IdentityStatus, ListeningEvent
+from sonicfacet.domain.feedback import OverrideDirection, OverrideTarget, UserOverride
 from sonicfacet.domain.profile import (
     PROFILE_ALGORITHM_VERSION,
     PROFILE_SCHEMA_VERSION,
@@ -65,15 +66,32 @@ def build_profile(
     *,
     artist_limit: int = DEFAULT_ARTIST_LIMIT,
     track_limit: int = DEFAULT_TRACK_LIMIT,
+    overrides: Sequence[UserOverride] = (),
 ) -> TasteProfile:
     """Build a deterministic profile from normalized events.
 
     Windows are anchored to the newest event in the input, not wall-clock time.
     ``90d`` and ``1y`` include events at or after ``anchor - N days`` and at or
     before ``anchor``. ``all_time`` spans the oldest to newest event.
+
+    Active exclusion overrides remove matching events (within their optional
+    scope) from signal computation. Affinity overrides are recorded explicitly
+    in the profile without inventing weights or evidence.
     """
     if artist_limit < 0 or track_limit < 0:
         raise ValueError("profile limits must be non-negative")
+
+    active_overrides = tuple(
+        sorted(
+            (override for override in overrides if override.is_active),
+            key=lambda override: override.override_id,
+        )
+    )
+    exclusions = tuple(
+        override
+        for override in active_overrides
+        if override.direction is OverrideDirection.EXCLUSION
+    )
 
     facts: list[_EventFact] = []
     source_counts: Counter[str] = Counter()
@@ -81,9 +99,13 @@ def build_profile(
     mbid_coverage = {"artist_mbid": 0, "album_mbid": 0, "track_mbid": 0}
     oldest: datetime | None = None
     newest: datetime | None = None
+    excluded_by_override = 0
 
     for event in events:
         ts = event.timestamp_utc.astimezone(UTC)
+        if _is_excluded(event, ts, exclusions):
+            excluded_by_override += 1
+            continue
         facts.append(
             _EventFact(
                 timestamp_utc=ts,
@@ -130,6 +152,7 @@ def build_profile(
 
     coverage = ProfileCoverage(
         events_included=len(facts),
+        excluded_by_override=excluded_by_override,
         identity_status_counts=identity_counts,
         mbid_coverage=mbid_coverage,
         source_counts=dict(sorted(source_counts.items())),
@@ -143,7 +166,31 @@ def build_profile(
         track_limit=track_limit,
         windows=tuple(windows),
         coverage=coverage,
+        overrides=active_overrides,
     )
+
+
+def _is_excluded(
+    event: ListeningEvent,
+    timestamp: datetime,
+    exclusions: Sequence[UserOverride],
+) -> bool:
+    for override in exclusions:
+        if override.scope_start_utc is not None and timestamp < override.scope_start_utc.astimezone(
+            UTC
+        ):
+            continue
+        if override.scope_end_utc is not None and timestamp > override.scope_end_utc.astimezone(
+            UTC
+        ):
+            continue
+        if event.normalized_artist != override.normalized_artist:
+            continue
+        if override.target_type is OverrideTarget.ARTIST:
+            return True
+        if event.normalized_track == override.normalized_track:
+            return True
+    return False
 
 
 def _build_window(

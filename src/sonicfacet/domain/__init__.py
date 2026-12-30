@@ -1,6 +1,12 @@
 """Pure domain models and functions; no I/O or external dependencies."""
 
 from sonicfacet.domain.events import IdentityStatus, ListeningEvent
+from sonicfacet.domain.feedback import (
+    OverrideDirection,
+    OverrideDraft,
+    OverrideTarget,
+    UserOverride,
+)
 from sonicfacet.domain.insights import (
     Insight,
     InsightCaveat,
@@ -25,10 +31,14 @@ __all__ = [
     "InsightKind",
     "InsightReport",
     "ListeningEvent",
+    "OverrideDirection",
+    "OverrideDraft",
+    "OverrideTarget",
     "PreferenceSignal",
     "ProfileCoverage",
     "ProfileSnapshot",
     "SignalEntityType",
     "TasteProfile",
+    "UserOverride",
     "WindowProfile",
 ]
