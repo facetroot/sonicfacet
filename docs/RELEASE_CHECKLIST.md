@@ -1,6 +1,6 @@
 # Release checklist (v0.1 and v0.2)
 
-Status: working checklist for developer previews. A checked item must be verified on the exact revision being released; do not publish, tag, register a package name or push release artifacts without explicit maintainer approval. For v0.2, additionally verify the metadata provenance/catalog license gates and discovery/evaluation limitations described in [ADR 0006](adr/0006-metadata-enrichment.md) and [ADR 0007](adr/0007-discovery-evaluation.md). For v0.3, also verify timeline/lifecycle caveats, explicit declaration/context privacy, opt-in local prospective feedback and regression checks from [ADR 0008](adr/0008-v0.3-timeline-lifecycle.md)–[ADR 0010](adr/0010-v0.3-prospective-regression.md). For v0.4, verify API contract/OpenAPI, loopback/token security, bounded uploads, error mapping and TypeScript SDK build/tests from [ADR 0011](adr/0011-v0.4-api-sdk.md).
+Status: working checklist for developer previews. A checked item must be verified on the exact revision being released; do not publish, tag, register a package name or push release artifacts without explicit maintainer approval. For v0.2, additionally verify the metadata provenance/catalog license gates and discovery/evaluation limitations described in [ADR 0006](adr/0006-metadata-enrichment.md) and [ADR 0007](adr/0007-discovery-evaluation.md). For v0.3, also verify timeline/lifecycle caveats, explicit declaration/context privacy, opt-in local prospective feedback and regression checks from [ADR 0008](adr/0008-v0.3-timeline-lifecycle.md)–[ADR 0010](adr/0010-v0.3-prospective-regression.md). For v0.4, verify API contract/OpenAPI, loopback/token security, bounded uploads, error mapping and TypeScript SDK build/tests from [ADR 0011](adr/0011-v0.4-api-sdk.md). For v0.5, verify reference-app build/typecheck/tests, local-only network behavior (no external fonts/CDNs/telemetry), synthetic demo fixtures, privacy warnings and honest limitations from [ADR 0012](adr/0012-v0.5-reference-app.md).
 
 ## Scope and acceptance
 
@@ -28,6 +28,7 @@ uv run python examples/sdk_quickstart.py
 - [ ] v0.2 metadata provider is local/opt-in only and no unreviewed live provider or catalog is enabled.
 - [ ] v0.3 notes/prospective feedback stay local-only; no automatic note interpretation, telemetry or background capture; contexts never reclassify raw events.
 - [ ] v0.4 API binds loopback by default; non-loopback requires explicit opt-in + environment bearer token; upload bounds/error mapping and TS SDK build/tests pass.
+- [ ] v0.5 app builds/typechecks/tests with npm; no external network requests/telemetry; synthetic demo fixtures only; export/notes/privacy warnings visible; manual walkthrough notes and limitations documented (no claim of diverse-user validation).
 
 ## Quality gates
 

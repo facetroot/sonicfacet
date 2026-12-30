@@ -1,6 +1,6 @@
-# Usage guide — v0.4 developer preview
+# Usage guide — v0.5 developer preview
 
-Status: describes the v0.4.0.dev0 (Connect) Core SDK, CLI, local REST API, TypeScript SDK and storage behavior. v0.1.0rc1 and v0.2–v0.4 development revisions are not published yet; see the [release checklist](RELEASE_CHECKLIST.md).
+Status: describes the v0.5.0.dev0 (Experience) Core SDK, CLI, local REST API, TypeScript SDK, reference app and storage behavior. v0.1.0rc1 and v0.2–v0.5 development revisions are not published yet; see the [release checklist](RELEASE_CHECKLIST.md).
 
 All examples use synthetic fixtures. Never commit personal listening history, exports, overrides, metadata, catalogs or database files. Keep private data in ignored local paths such as `.local/` or outside the repository.
 
@@ -264,6 +264,28 @@ const overrides = await client.listOverrides();
 
 No new live provider adapters are enabled in v0.4; ListenBrainz/MusicBrainz/Last.fm/Spotify/Apple etc remain behind terms/license review.
 
+## Reference application (v0.5)
+
+With the local API running:
+
+```sh
+uv run sonicfacet serve --host 127.0.0.1 --port 8000 --db .local/demo.db
+cd apps/web
+npm install
+npm run dev   # http://127.0.0.1:5173, proxies /api to 127.0.0.1:8000
+```
+
+Checks from `apps/web`:
+
+```sh
+npm run typecheck
+npm run build
+npm test
+npm run preview
+```
+
+The app is a local-first React + TypeScript single-page experience using the v0.4 SDK. It loads only local API endpoints and bundled synthetic demo fixtures (`/demo/...`, copied from `examples/fixtures`) — no external fonts/CDNs/telemetry. Views cover import and metadata upload with reports, profile overview/windows/coverage, insights and timeline/lifecycle with caveats, contexts/overrides/feedback with soft retraction, local catalog discovery/similarity with opt-in exposure recording, prospective feedback/report, export/restore/regression, and About/privacy/version information. Export and notes are labeled private; structured notes stay local and uninterpreted. The app assumes a localhost API binding; bearer-token/non-loopback API setups are documented for API users, not embedded in client builds. Diverse-user usability validation has not been run yet; this is a developer preview, not a hosted service.
+
 ## Core SDK
 
 The CLI is a thin adapter over the Core SDK; the same flow is available in Python:
@@ -337,7 +359,7 @@ Public modules:
 
 `sonicfacet` is importable as a package, and `python -m sonicfacet` runs the same CLI entry point.
 
-## Known limitations (v0.4)
+## Known limitations (v0.5)
 
 - Profile/insights/timeline remain deterministic evidence baselines; no numeric affinity weights, calibrated confidence, acoustic analysis, embeddings or LLM inference.
 - Timeline periods are anchored sliding windows only (not UTC calendar periods) and are derived, not persisted; temporary/enduring labels are observable presence rules, not psychological states.
@@ -350,6 +372,7 @@ Public modules:
 - Last.fm recent-tracks CSV support remains experimental while terms review is pending.
 - Recommendation, Similar to This and discovery here are small explainable baselines, not proof of real-world quality; the TypeScript reference application is the next milestone.
 - v0.4 API is a local single-user adapter (no multi-tenant auth/cloud hosting); SDK is private and not published to npm.
+- v0.5 reference app is a localhost developer preview; no cloud sync, mobile app, audio player, multi-user auth, telemetry or diverse-user usability proof yet. Production app build requires serving static assets alongside the API or a local preview server.
 - There is no hard-deletion command yet; exports contain all locally stored personal data/notes and should be protected like the database itself.
 
 ## Development checks

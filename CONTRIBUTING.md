@@ -29,6 +29,18 @@ npm run build
 npm test
 ```
 
+The reference app checks are run from `apps/web`:
+
+```sh
+cd apps/web
+npm install
+npm run typecheck
+npm run build
+npm test
+```
+
+For a local walkthrough, start the API (`uv run sonicfacet serve --host 127.0.0.1 --port 8000 --db .local/demo.db`) and run `npm run dev` in `apps/web` (Vite proxies `/api` to the local API).
+
 See [docs/USAGE.md](docs/USAGE.md) for behavior and limitations and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for release verification. CI configuration is not yet defined. Contributions are intended to use the repository's Apache-2.0 license; confirm any third-party rights and contribution terms before submitting. No CLA or DCO is assumed at this stage.
 
 Maintainer-led review is the initial proposed governance model. Do not treat a roadmap issue as an implementation commitment.
